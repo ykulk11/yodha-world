@@ -1,10 +1,14 @@
 # Yodha Kulkarni
 
+**[Open the live website in Chrome](https://ykulk11.github.io/yodha-world/)** · [Download the complete Mac ZIP](https://github.com/ykulk11/yodha-world/raw/refs/heads/main/Yodha-World-Expedition.zip)
+
+Explore my portfolio on foot, by boat or on the back of a sky whale. Choose a painting and enter its world, or jump straight to the portfolio using the navigation at the top.
+
 ## Open locally
 
 Unzip the whole folder. On macOS, double-click **Start Yodha.command** with Python 3 installed. The launcher opens a local browser tab and prints its address. Keep the Terminal window open while you explore. Press Control-C to stop the server.
 
-You can also run `python3 serve.py` from this directory. Pass `--no-browser` to print the address without opening a tab. The site uses ES modules and loads terrain through HTTP. Opening index.html directly from Finder will prevent the world from loading.
+If you cloned the repository or downloaded GitHub’s source archive, the launcher may lack its executable flag. You can always run `python3 serve.py` from this directory. Pass `--no-browser` to print the address without opening a tab. The site uses ES modules and loads terrain through HTTP. Opening index.html directly from Finder will prevent the world from loading.
 
 Use a browser with WebGL 2 and hardware acceleration. No build step, package install, or cloud account is required.
 
@@ -30,20 +34,20 @@ The main button takes you straight to the island. **Space** or **Escape** skips 
 
 | Key | Island | Things to try |
 | --- | --- | --- |
-| 7 | Baratie | Cross the dining room to the aft ladder, read the captain’s charts, shop along Market Quay and climb the lighthouse. Start Market Run in the galley. |
-| 8 | Grand Blue | Walk through the dive club to the tide gate or follow the east pier. Dive to the wreck and swim through a break in the hull to find the pearl grotto. Start Current Rider near the descent line. |
-| 9 | Heavens Arena | Follow the lanterns through the night market. Take the lift to the training hall, race across the Flash Step mat, then take the rear lift to the skywalk and observatory. |
+| 7 | Baratie | Cross the dining room to the aft ladder, read the captain’s charts, shop along Market Quay and climb the lighthouse. |
+| 8 | Grand Blue | Walk through the dive club to the tide gate or follow the east pier. Dive to the wreck and swim through a break in the hull to find the pearl grotto. |
+| 9 | Heavens Arena | Follow the lanterns through the night market. Take the lift to the training hall, visit the trophy gallery, then take the rear lift to the skywalk and observatory. |
 
 Underwater, hold **Space** to rise or **C** to dive. Touch devices have up and down controls. Swim to a blue marker and use it to surface.
 
-The island map shows your floor, nearby doors and a list of discoveries. Choose **Track** to follow a bearing. The arrow points toward the next lift or marker. Follow the paths around walls. Gold stars mark discoveries, blue arrows connect levels and flags start timed challenges. Press **Escape** or tap the bearing to cancel. You can return to the pier or call the whale from the map.
+The island map shows your floor, nearby doors and a list of discoveries. Choose **Track** to follow a bearing. The arrow points toward the next lift or marker. Follow the paths around walls. Gold stars mark discoveries and blue arrows connect levels. Press **Escape** or tap the bearing to stop tracking. You can return to the pier or call the whale from the map.
 
 Find all three entries on an island to unlock two whale calves that join your flights over it.
 
-All nine discoveries and your three best times are saved in this browser on this site. Clearing site data resets the logbook. Running the site at a different address starts a separate logbook.
+All nine discoveries are saved in this browser on this site. Clearing site data resets the logbook. Running the site at a different address starts a separate logbook.
 
 ## Project notes
 
 The source ZIP supplied a built Three.js site. The entry module in `assets/main-D9LP5rMj.js` contains the bundled engine and world integration. The new landing interface is in `index.html`, `assets/coast.css`, `assets/coast.js` and `assets/scenes.js`. Frame timing, display resolution and distant object detail are controlled by `assets/performance.js` and `assets/scene-lod.js`. The cached light placement files in `data/lights-*.bin` correspond to the original five building exteriors. If you edit those models, use `?rebuildLights` to calculate their lighting from the new geometry on load. The character rig and cloth animation are in `assets/traveller.js`. Island positions, terrain, piers and collision setup are in `assets/archipelago.js`. The three buildings live in `baratie.js`, `grand-blue.js` and `heavens.js` with shared geometry in `island-kit.js`.
 
-The interactive map, discovery log and races are in `assets/journal.js` and `assets/nautical-chart.js`. Flight and the landing page share a procedural whale in `assets/sky-whale.js`. The original portfolio rooms include some unfinished personal and career fields. The instrument serif license is included in `assets/fonts`. See the Island guide for the series credits and ARTWORK.md for artwork details.
+The interactive map and discovery log are in `assets/journal.js` and `assets/nautical-chart.js`. Flight and the landing page share a procedural whale in `assets/sky-whale.js`. The original portfolio rooms include some unfinished personal and career fields. The instrument serif license is included in `assets/fonts`. See the Island guide for the series credits and ARTWORK.md for artwork details.
