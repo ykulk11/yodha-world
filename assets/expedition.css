@@ -1,5 +1,4 @@
 #local-map,
-#trail,
 #direction,
 #field-note,
 #chart,
@@ -11,7 +10,6 @@
 }
 #local-map,
 #direction,
-#trail,
 #field-note,
 #depth-keys {
   position: fixed;
@@ -28,21 +26,18 @@
   border-radius: 50px;
   font-size: 14px;
 }
-#local-map b {
-  font-weight: 400;
-  color: #ffd796;
-  margin-left: 14px;
-}
-#local-map b:before {
-  content: "✦";
-  margin-right: 6px;
+#local-map::before {
+  content: "⌖";
+  font-size: 18px;
+  color: #ffda9e;
+  margin-right: 8px;
+  vertical-align: -1px;
 }
 #local-map:hover,
 #direction:hover {
   border-color: #ffddad;
 }
-#direction,
-#trail {
+#direction {
   top: 85px;
   left: 50%;
   transform: translateX(-50%);
@@ -60,11 +55,6 @@
 #direction b {
   margin-right: 8px;
   font-weight: 400;
-}
-#trail {
-  font-variant-numeric: tabular-nums;
-  top: 130px;
-  color: #ffda9b;
 }
 #field-note {
   top: 88px;
@@ -314,9 +304,6 @@
   #direction {
     top: 115px;
   }
-  #trail {
-    top: 159px;
-  }
   #field-note {
     top: 110px;
     right: 15px;
@@ -370,10 +357,6 @@
   }
   #direction {
     top: 104px;
-    font-size: 13px;
-  }
-  #trail {
-    top: 145px;
     font-size: 13px;
   }
   .in-district #prompt {
@@ -442,9 +425,6 @@
   }
   #direction {
     top: 65px;
-  }
-  #trail {
-    top: 105px;
   }
   .in-district #local-map {
     display: none;
@@ -521,4 +501,49 @@
       opacity: 0;
     }
   }
+}
+
+/* Keep prompts in the clear band between the touch controls and avatar. */
+#prompt {
+  letter-spacing: .01em;
+  font-size: 14px;
+  text-transform: none;
+  background: #071b34e8;
+  border-color: #ffedd64a;
+  max-width: 90vw;
+  white-space: normal;
+  text-align: center;
+}
+@media(pointer:coarse) {
+  body #prompt, body.in-district #prompt {
+    bottom: max(225px, calc(env(safe-area-inset-bottom) + 214px));
+    font-size: 14px;
+    padding: 10px 16px;
+    width: max-content;
+  }
+  .use-btn {
+    text-transform: none;
+    letter-spacing: .03em;
+    font-size: 15px;
+    font-weight: 400;
+  }
+  .joystick, .use-btn {background-color: #071b34ac;}
+  body:has(#depth-keys:not([hidden])) #prompt {bottom: 257px;}
+}
+@media(max-height:530px) and (pointer:coarse) {
+  .joystick {width:92px;height:92px;}
+  .joystick i {width:38px;height:38px;margin:-19px 0 0 -19px;}
+  body #prompt,body.in-district #prompt,body:has(#depth-keys:not([hidden])) #prompt {
+    bottom: max(70px, calc(env(safe-area-inset-bottom) + 60px));
+    max-width: calc(100vw - 260px);
+    font-size: 13px;
+  }
+  .use-btn {height:65px;width:65px;}
+  #depth-keys {right:15px;bottom:181px;}
+}
+@media(max-width:865px) {
+  #field-note:not([hidden]) ~ #direction {top:auto;bottom:287px;}
+}
+@media(max-height:500px) {
+  #field-note:not([hidden]) ~ #direction {top:68px;left:16px;bottom:auto;transform:none;}
 }

@@ -1,0 +1,205 @@
+#camera,
+#card-close {
+  cursor: pointer;
+  background: #0b1935cf;
+  color: var(--paper);
+  border: 1px solid #fff3dd50;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+#camera {
+  margin-left: 13px;
+}
+#camera svg,
+#postcard svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#camera:hover,
+#card-close:hover {
+  border-color: var(--paper);
+}
+#postcard {
+  background: #0b1b38;
+  color: var(--paper);
+  font:
+    400 16px/1.3 Outfit,
+    sans-serif;
+  width: min(740px, 94vw);
+  max-width: 100%;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 19px 26px 23px;
+  border: 1px solid #fff3dd3b;
+  border-radius: 20px;
+  overscroll-behavior: contain;
+}
+#postcard::backdrop {
+  background: #020c20bc;
+  backdrop-filter: blur(7px);
+}
+#postcard :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#card-title {
+  font:
+    400 36px/1.1 Instrument,
+    serif;
+  margin: 0;
+}
+#card-close {
+  flex-shrink: 0;
+}
+#card-preview {
+  display: block;
+  object-fit: contain;
+  width: auto;
+  max-width: 100%;
+  max-height: calc(90dvh - 235px);
+  margin: 18px auto;
+  box-shadow: 0 9px 27px #0004;
+}
+#inscription:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #ffce9e;
+}
+#card-caption {
+  font: inherit;
+  color: inherit;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 9px 0;
+  border-bottom: 1px solid #ffffff49;
+}
+#card-caption::placeholder {
+  color: #b8c7db;
+}
+#postcard footer {
+  margin-top: 18px;
+}
+#postcard footer label,
+#card-save {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  min-height: 44px;
+}
+#card-frame {
+  accent-color: #ffcd94;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+#card-save {
+  color: var(--night);
+  background: var(--paper);
+  padding: 0 18px;
+  border-radius: 99px;
+  text-decoration: none;
+  font-weight: 500;
+}
+#card-save:hover {
+  background: #ffca9a;
+}
+#card-save[aria-disabled] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+#card-save svg {
+  width: 18px;
+  height: 18px;
+}
+#card-status:not(:empty) {
+  margin-top: 12px;
+  color: #ffce9e;
+}
+@media (min-width: 866px) {
+  #local-map {
+    left: 147px;
+  }
+}
+@media (max-width: 700px) {
+  #camera {
+    height: 36px;
+    width: 36px;
+    margin-left: 10px;
+  }
+  #postcard {
+    padding: 15px 16px;
+    font-size: 15px;
+  }
+  #card-title {
+    font-size: 30px;
+  }
+  #card-caption {
+    font-size: 16px;
+  }
+  #card-save {
+    padding: 0 14px;
+  }
+}
+@media (max-width: 375px) {
+  #world-guide span {
+    display: none;
+  }
+  body.travelling #world-guide {
+    padding: 0;
+    width: 38px;
+    justify-content: center;
+    right: 165px;
+  }
+  #postcard footer {
+    font-size: 13px;
+  }
+  #card-save {
+    padding: 0 11px;
+  }
+}
+@media (max-height: 510px) {
+  #postcard {
+    padding: 12px 18px;
+    max-height: 100dvh;
+    width: 100vw;
+    border-radius: 0;
+    display: none;
+  }
+  #postcard[open] {
+    display: grid;
+    grid-template-columns: 1fr minmax(244px, 36%);
+    gap: 14px 20px;
+  }
+  #card-preview {
+    grid-row: 1/5;
+    grid-column: 1;
+    align-self: center;
+    margin: auto;
+    max-height: 87dvh;
+  }
+  #postcard :is(header, footer, #inscription, #card-status) {
+    grid-column: 2;
+    font-size: 14px;
+  }
+  #card-title {
+    font-size: 27px;
+  }
+  #card-save {
+    padding: 0 10px;
+  }
+}

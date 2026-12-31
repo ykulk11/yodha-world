@@ -1,3 +1,5 @@
+import { installPostcards } from "./postcards.js";
+import { instrument, office, winterView } from "./harbour.js";
 import { journal } from "./journal.js";
 import { skyRide, paintSky } from "./sky-whale.js";
 import { createSceneLOD } from "./scene-lod.js";
@@ -36926,7 +36928,7 @@ var Ag = {
       gl_FragColor = vec4(outc, 1.0);
     }`,
   };
-function Ng(e) {
+function Ng(e, size) {
   let t = new Dr(),
     n = new X(
       new Rc(50, 48, 24),
@@ -36956,7 +36958,7 @@ function Ng(e) {
     r(12, 30, [40, 8, 10], 0xffb0e8, 1.8),
     r(40, 4, [0, 2, 45], 0xffd29a, 1.6));
   let i = new sp(e),
-    a = i.fromScene(t, 0.02).texture;
+    a = i.fromScene(t, 0.02, 0.1, 100, { size }).texture;
   return (i.dispose(), a);
 }
 function Pg(e, { quality: t = `high` } = {}) {
@@ -36975,7 +36977,7 @@ function Pg(e, { quality: t = `high` } = {}) {
     (n.toneMappingExposure = 1),
     (n.outputColorSpace = Xe));
   let a = new Dr();
-  ((a.environment = Ng(n)), (a.environmentIntensity = 0.9));
+  ((a.environment = Ng(n, ultra ? 256 : t === "low" ? 64 : 128)), (a.environmentIntensity = 0.9));
   let o = new gu(42, window.innerWidth / window.innerHeight, 0.5, 9e3),
     s = new iu(0x9ab8ff, 1056810, 0.6),
     c = new Cu(0xffc49a, 1.6);
@@ -37256,8 +37258,9 @@ function u_({
     },
     l = (e, n = c.nav.querySelectorAll(`button`).length) => {
       let r = document.createElement(`button`);
+      const short = {statue:"About",arena:"Sport",music:"Music",archive:"Writing",tower:"Studio",copley:"Ohio"};
       ((r.type = `button`),
-        (r.innerHTML = `<b>0${n + 1}</b><span>${e.title}</span>`),
+        (r.innerHTML = `<b>0${n + 1}</b><span>${e.title}</span><span class="compact">${short[e.id] || e.title}</span>`),
         r.setAttribute(`aria-label`, `${n + 1}. ${e.title}`),
         r.setAttribute(`aria-keyshortcuts`, String(n + 1)),
         r.style.setProperty(`--accent`, e.accentCss),
@@ -37385,12 +37388,18 @@ function u_({
         (c.panel.querySelector(`.body`).innerHTML = n));
       let a = c.panel.querySelector(`.items`);
       a.innerHTML = ``;
-      for (let e of r) {
-        let t = document.createElement(`button`);
-        ((t.type = `button`),
-          (t.innerHTML = `<span>${e.label}</span><i>→</i>`),
-          t.addEventListener(`click`, () => e.onClick && e.onClick()),
-          a.appendChild(t));
+      for (const item of r) {
+        const row = document.createElement(item.onClick ? "button" : "div");
+        row.textContent = item.label;
+        if (item.onClick) {
+          row.type = "button";
+          const arrow = document.createElement("i");
+          arrow.textContent = "→";
+          arrow.setAttribute("aria-hidden","true");
+          row.append(arrow);
+          row.addEventListener("click", item.onClick);
+        }
+        a.appendChild(row);
       }
       (c.panel.classList.add(`on`),
         c.back.classList.add(`on`),
@@ -38999,7 +39008,7 @@ function U_(e, t = 0, n = 0) {
 }
 var W_ = {
     statue: `who I am`,
-    arena: `my games & sport`,
+    arena: `my sport & design`,
     music: `my music`,
     archive: `my writing & projects`,
     tower: `my experience`,
@@ -41371,15 +41380,22 @@ function Y0({
         colliders: a.colliders,
         heightAt: a.heightAt || null,
       });
+      // The long outdoor orbit hits the rear wall in every lobby. Begin
+      // inside each room and look ahead, leaving room for the visitor.
+      o.framing = () => 0.43;
       (i.setArea(o, { camBox: a.camBox || null }),
         i.setInteractables(C(a)),
-        i.teleport(a.spawn.position, a.spawn.yaw ?? Math.PI),
+        i.teleport(a.spawn.position, a.spawn.yaw ?? Math.PI, {
+          camDist: 6.1,
+          camPitch: 0.16,
+        }),
         (h = { id: e.id, slot: e, room: a, area: o }),
         (v = !1),
         (_ = !1),
         u(h));
       try {
-        await n.renderer.compileAsync(a.group, r, t);
+        if (n.renderer.extensions.has("KHR_parallel_shader_compile"))
+          await n.renderer.compileAsync(a.group, r, t);
       } catch {}
     } catch (e) {
       return (
@@ -41671,10 +41687,16 @@ function pv({
       (ae.y = Math.max(ae.y, (T ? r.floorAt(ae.x, ae.z) : u) + 0.4)),
       r.swim && (ae.y=Math.min(ae.y,r.ceiling(ae.x,ae.z)-.08)),
       C ? (x.copy(ae), (C = !1)) : x.lerp(ae, 1 - Math.exp(-e * (T ? 16 : 10))),
-      t.position.copy(x),
-      t.lookAt(i));
+      t.position.copy(x));
+    // Keep the camera on the same orbit. Only raise its target so the
+    // tree star and the traveller both fit without pushing through the deck.
+    i.y += z.lookUp * Math.min(2.8, s * 0.235);
+    t.lookAt(i);
   }
   let z = {
+    get lookUp() {
+      return T || !r.framing ? 0 : r.framing(o, f);
+    },
     enabled: !0,
     position: o,
     velocity: s,
@@ -41772,7 +41794,7 @@ function pv({
       let p = Math.hypot(t, a);
       p > 1 && ((t /= p), (a /= p));
       let m =
-          (D.has(`shift`) || (O.active && Math.hypot(O.x, O.y) > 0.92)
+          (D.has(`shift`) || (O.active && Math.hypot(O.x, O.y) > 0.92 && !r.walkOnly?.(o))
             ? w.run
             : w.walk) * Math.min(1, p),
         h = -Math.sin(f),
@@ -43105,35 +43127,35 @@ var { palette: Rv, accents: zv, uniforms: Bv } = eg,
       angle: q1.archive,
       title: `Writing & projects`,
       nav: 3,
-      copy: `Essays from my Substack and the things I have built. Every page and prototype, shelved in one place.`,
+      copy: `A short story, a notebook and a look at how this world works.`,
     },
     {
       id: `statue`,
       angle: q1.statue,
       title: `About me`,
       nav: 0,
-      copy: `Who I am, where I come from, and who I am trying to become. Step through the entrance to go inside.`,
+      copy: `Who I am, what I care about and where I’m going. Step through the entrance to go inside.`,
     },
     {
       id: `tower`,
       angle: q1.tower,
       title: `Experience`,
       nav: 4,
-      copy: `School and work, floor by floor. Take the elevator up through everything I have done so far.`,
+      copy: `Take the lift through the project notebook, from the first question to the view from the roof.`,
     },
     {
       id: `music`,
       angle: q1.music,
       title: `Music`,
       nav: 2,
-      copy: `What is on rotation: the underground sounds I live in right now and what I grew up on.`,
+      copy: `The artists I keep coming back to and the sounds I grew up on.`,
     },
     {
       id: `arena`,
       angle: q1.arena,
-      title: `Games & sport`,
+      title: `Sport & design`,
       nav: 1,
-      copy: `The gaming center, the court and the pitch. Everything I play and compete in.`,
+      copy: `A basketball court, a football pitch and a gallery of light on the water.`,
     },
   ],
   ry = { pos: new q(0, 335, 418), target: new q(0, 4, 8) },
@@ -43172,6 +43194,7 @@ var { palette: Rv, accents: zv, uniforms: Bv } = eg,
   vy = (e) => `#${new J(e).getHexString()}`;
 async function yy({
   canvas: e,
+  audio: p,
   quality: t = `high`,
   debug: n = !1,
   reducedMotion: r = !1,
@@ -43193,7 +43216,7 @@ async function yy({
       n = e.shadow.camera;
     (e.position.set(-120, 90, -200).normalize().multiplyScalar(400),
       (e.castShadow = !0),
-      e.shadow.mapSize.setScalar(ultra ? 4096 : 2048),
+      e.shadow.mapSize.setScalar(ultra ? 4096 : t === "low" ? 1024 : 2048),
       Object.assign(n, {
         left: -250,
         right: 250,
@@ -43218,7 +43241,6 @@ async function yy({
   }
   let d = [...Yv].sort((e, t) => e.nav - t.nav),
     f = Object.fromEntries(Yv.map((e) => [e.id, e])),
-    p = L_(),
     m = {},
     h = u_({
       sections: d.map((e) => ({
@@ -43249,7 +43271,6 @@ async function yy({
     _ = Yv.length + 4,
     v = 0,
     y = () => h.loader(++v / _);
-  CoastUI.connectAudio(p);
   h.loader(0);
   let b = await q0(() => import(`./_stub-CeaoEGfC.js`), [], import.meta.url),
     x = new Rn(64, 64);
@@ -43549,7 +43570,7 @@ ${a.trim().slice(0, 400)}`);
 
   const ne = performance.now() - te;
   await yieldToPage();
-  const updateSceneLOD = createSceneLOD({ mainland: F, winter: M, car: I });
+  const updateSceneLOD = createSceneLOD({ mainland: F, winter: M, car: I, slots: Yv, quality: t });
   await yieldToPage();
   const coast = await createArchipelago(zf, o, B0);
   for (const spot of Object.values(coast.spots)) M.docks[spot.id] = spot.dock;
@@ -43643,7 +43664,25 @@ ${a.trim().slice(0, 400)}`);
             },
           ],
     ),
-    Ee = [...xe, ...Te, ...Se],
+    Ee = [
+      ...xe, ...Te, ...Se,
+      {
+        id: "ride:sky",
+        label: "Ride the sky whale",
+        accentCss: "#83fff1",
+        position: new q(instrument.x, 0, instrument.z),
+        radius: instrument.radius,
+        onUse: () => m.ride(whale, "home"),
+      },
+      {
+        id: "office",
+        label: "Open the harbour guide",
+        accentCss: "#ffcf88",
+        position: new q(office.x, 0, office.z),
+        radius: office.radius,
+        onUse: () => CoastUI.openGuide("winter"),
+      },
+    ],
     De = {
       home: {
         pos: P.land.pos.clone().setZ(133),
@@ -43685,7 +43724,7 @@ ${a.trim().slice(0, 400)}`);
         : { ...e(e0, 118), accent: Ce, title: `Sled mountain` },
     });
   }
-  Object.assign(De, coast.spots);
+  Object.assign(De, coast.spots, coast.landings);
   let Oe = null,
     B = pv({
       dom: e,
@@ -43704,6 +43743,10 @@ ${a.trim().slice(0, 400)}`);
           et.onPrompt(e));
       },
     });
+  be.framing = winterView;
+  // A full thumbstick otherwise sprints past the two adjacent boarding stops.
+  be.walkOnly = ({x,z}) => Math.abs(x) < 5.5 && z > 103 && z < 140;
+  const walkingFov = () => iy + 21 * B.lookUp;
   ((B.enabled = !1),
     B.setTouchVisible(!1),
     B.setArea(be, { pace: ly }),
@@ -43810,15 +43853,14 @@ ${a.trim().slice(0, 400)}`);
   }
   function Ne(e) {
     const t = De[e],
-      spot = coast.spots[e],
-      dockId = spot ? e : "home";
+      spot = t.spot || coast.spots[e],
+      dockId = spot?.id || "home";
     if (W.driving) {
       W.driving = false;
       Le.enabled = false;
       Le.setTouchVisible(false);
     }
     Pe();
-    book.enter(spot);
     const dock = M.docks[dockId];
     if (W.dockedAt !== dockId) H.place(dock.berth.pos, dock.berth.yaw);
     W.dockedAt = dockId;
@@ -43828,22 +43870,31 @@ ${a.trim().slice(0, 400)}`);
     H.setDocked(true);
     o.add(ye.group);
     ye.group.visible = true;
+    W.mode = "walk";
+    if (t.floor) {
+      placeOnFloor(spot, t.floor, t.x, t.z, t.yaw);
+      B.setTouchVisible(true);
+      s.fov = Ge(62);
+      s.updateProjectionMatrix();
+      return;
+    }
+    book.enter(spot);
     const area = spot?.area || be;
     B.setArea(area, { camBox: null, pace: ly });
     B.setInteractables(spot ? [...Se.filter((a) => a.dock === dockId),...book.plan.places] : Ee);
     const n = t.pos.clone();
     area.resolve(n, 0.4);
     B.teleport(n, t.yaw, {
-      camPitch: spot ? 0.015 : e === "home" || e === "tree" ? 0.09 : 0.18,
+      camPitch: spot ? 0.015 : ["home", "tree", "mountain"].includes(e) ? 0.08 : 0.16,
       camDist: spot ? 5.1 : e === "home" ? Ig(8.5, 13, We()) : 8.5,
     });
     ((B.enabled = !0),
       B.setTouchVisible(!0),
+      h.prompt(null),
       B.update(0),
       (W.mode = `walk`),
       (W.walkAt = W.now),
-      h.prompt(null),
-      (s.fov = Ge(iy)),
+      (s.fov = Ge(spot ? 62 : walkingFov())),
       s.updateProjectionMatrix());
   }
   function Pe() {
@@ -43851,7 +43902,6 @@ ${a.trim().slice(0, 400)}`);
     return e ? ((W.riding = null), B.mount(null), e.end()) : null;
   }
   function Fe(e, t) {
-    if(e===whale) whale.joined=book.complete();
     (e.begin(t, B.position),
       (W.riding = e),
       (W.walkAt = W.now),
@@ -44043,35 +44093,49 @@ ${a.trim().slice(0, 400)}`);
           ? je(t.to)
           : t.to
             ? Ne(t.to)
-            : (B.teleport(e.door.out, e.door.outYaw),
+            : (B.teleport(e.door.out, e.door.outYaw, { camPitch: 0.18, camDist: 8.5 }),
               (s.fov = Ge(iy)),
               s.updateProjectionMatrix()));
     },
   });
 
-  const whale = skyRide(zf,o,r);
-  const book = journal({T:zf,spots:coast.spots,scene:o,stage:a,actor:ye,state:W,player:B,camera:s,
-    reduced:r,click:()=>p.tick(),move:changeFloor,
-    fly:()=>m.ride(whale, W.dockedAt)});
-  async function changeFloor(id,x,z,yaw){
-    const spot=coast.spots[W.dockedAt], level=spot?.plans[id];
-    if (!level || W.mode!=="walk" || W.riding || W.busy) return;
-    W.busy=true;
-    B.enabled=false;
-    await Xe(.8,.16);
-    book.enter(spot,id);
-    B.setArea(level.area,{camBox:null,pace:level.area.swim?{walk:4.8,run:8.4}:ly});
-    const board=id==="ground"? Se.filter(d=>d.dock===spot.id):[];
+  const whale = skyRide(zf, o, r, M.group);
+  const book = journal({
+    T: zf, spots: coast.spots, scene: o, stage: a, actor: ye,
+    state: W, player: B, camera: s, reduced: r,
+    click: () => p.tick(),
+    move: changeFloor,
+    fly: () => m.ride(whale, W.dockedAt),
+  });
+  function placeOnFloor(spot, id, x, z, yaw) {
+    const level = spot.plans[id];
+    book.enter(spot, id);
+    B.setArea(level.area, {
+      camBox: null,
+      pace: level.area.swim ? { walk: 4.8, run: 8.4 } : ly,
+    });
+    const board = id === "ground" ? Se.filter(d => d.dock === spot.id) : [];
     B.setInteractables(board.concat(level.places));
-    const dest=new q(spot.x+x,level.base,spot.z+z);
-    level.area.resolve(dest,.36);
-    B.teleport(dest,yaw,{camDist:level.area.swim?4.7:id==="bridge"?3.35:4.5,camPitch:.1});
-    if (level.area.swim) B.position.y=level.base+1.5;
-    B.enabled=true;
+    const dest = new q(spot.x + x, level.base, spot.z + z);
+    level.area.resolve(dest, 0.36);
+    B.teleport(dest, yaw, {
+      camDist: level.area.swim ? 4.7 : id === "bridge" ? 3.35 : 4.5,
+      camPitch: 0.1,
+    });
+    if (level.area.swim) B.position.y = level.base + 1.5;
+    B.enabled = true;
     B.update(0);
-    W.walkAt=W.now;
-    await Xe(0,.42);
-    W.busy=false;
+    W.walkAt = W.now;
+  }
+  async function changeFloor(id, x, z, yaw) {
+    const spot = coast.spots[W.dockedAt];
+    if (!spot?.plans[id] || W.mode !== "walk" || W.riding || W.busy) return;
+    W.busy = true;
+    B.enabled = false;
+    await Xe(0.8, 0.16);
+    placeOnFloor(spot, id, x, z, yaw);
+    await Xe(0, 0.42);
+    W.busy = false;
   }
   // A real camera move from open water. Ease out above the jetty, then
   // match the walk camera exactly to prevent a cut on the last frame.
@@ -44083,7 +44147,7 @@ ${a.trim().slice(0, 400)}`);
     B.update(0);
     W.walkAt = W.arrivedAt = W.now;
     h.skip(false);
-    Ut(Ge(coast.spots[W.dockedAt] ? 62 : iy));
+    Ut(Ge(coast.spots[W.dockedAt] ? 62 : walkingFov()));
     Ue.release(B.cameraPose().target);
     arrival = null;
   }
@@ -44128,7 +44192,7 @@ ${a.trim().slice(0, 400)}`);
       arc: tower ? -22 : island ? 5 : 22,
       drop: island ? 1 : 14,
       fov: tower ? 57 : 51,
-      last: island ? 62 : iy,
+      last: island ? 62 : walkingFov(),
     };
     W.mode = "transition";
     W.arrivedAt = null;
@@ -44359,7 +44423,7 @@ ${a.trim().slice(0, 400)}`);
     let e = W.prevMode === `walk` ? `walk` : `sail`,
       t = ft(e);
     const fov = e === "sail" ? oy : W.driving ? sy : W.riding ? cy :
-      coast.spots[W.dockedAt] ? 62 : iy;
+      coast.spots[W.dockedAt] ? 62 : walkingFov();
     moveLens(fov, r ? 0.01 : 1.6);
     (await Ue.flyTo(t.position, t.target, r ? 0.01 : 1.6),
       Ue.release(t.target),
@@ -44693,7 +44757,7 @@ ${a.trim().slice(0, 400)}`);
                 ? cy
                 : coast.spots[W.dockedAt]
                   ? 62
-                  : iy,
+                  : walkingFov(),
         ),
       );
     } else if (W.mode === `sail`) {
@@ -44708,6 +44772,7 @@ ${a.trim().slice(0, 400)}`);
           Ut(lens ? Ig(lens.from, Ge(lens.fov), Lg(0, lens.seconds, W.now - lens.time)) : Ge(42)))
         : descent(t);
     book.tick(n,t);
+    whale.dial(s.position, n);
     if (W.riding!==whale) whale.migrate(W.mode==="walk" ? book.spot : null,book.plan,n);
     if ((s.updateMatrixWorld(), d || book.plan?.area.swim))
       ((a.bloom.strength = 0.55),
@@ -44862,7 +44927,7 @@ ${a.trim().slice(0, 400)}`);
             : coast.spots[W.dockedAt]
               ? h.setHelp(
                   Kt
-                    ? book.plan?.area.swim ? "Swim with the joystick · Hold ↑ or ↓ for depth" : "Use the joystick · Tap Map for discoveries"
+                    ? book.plan?.area.swim ? "Swim with the joystick · Hold ↑ or ↓ for depth" : "Use the joystick · Tap Map for places and stories"
                   : book.plan?.area.swim ? "WASD to swim · Space to rise · C to dive · E to explore" : "WASD to move · Shift to run · E to interact · M for the island map",
                 )
               : W.dockedAt === `copley`
@@ -44871,7 +44936,11 @@ ${a.trim().slice(0, 400)}`);
                       ? `Joystick to walk · Drag to look`
                       : `WASD to walk · E at the car to drive · E on the pier to board`,
                   )
-                : h.setHelp(
+                : Math.abs(B.position.x) < 5 && B.position.z > 125
+                  ? h.setHelp(Kt
+                      ? "Walk to the brass rings to fly · The ship is on the right"
+                      : "W to walk · E at the brass rings to fly or by the ship to sail")
+                  : h.setHelp(
                     Kt
                       ? `Joystick to walk · Drag to look · Map to jump anywhere`
                       : `WASD to walk · Shift to run · Drag to look · E to interact · M for map`,
@@ -44913,9 +44982,12 @@ ${a.trim().slice(0, 400)}`);
   const guide = document.getElementById("guide");
   document.addEventListener("visibilitychange", resetTime);
   guide.addEventListener("close", resetTime);
+  const postcard = installPostcards({
+    stage:a, state:W, rooms:et, player:B, book, places:De, resetTime,
+  });
   function Zt(time) {
     requestAnimationFrame(Zt);
-    if (W.manual || document.hidden || !W.started || guide.open || book.open) {
+    if (W.manual || document.hidden || !W.started || guide.open || book.open || postcard.open) {
       lastTime = null;
       return;
     }
@@ -44935,36 +45007,22 @@ ${a.trim().slice(0, 400)}`);
     qt();
     if (first) resetTime();
   }
-  // Warm the actual pipeline behind the painting. Frustum culling stays on,
-  // including for the cached sun shadow. The landing page remains interactive.
-  {
+  // Draw the chosen destination once, on entry. Compiling or rendering the
+  // whole archipelago here blocked the cover on non-parallel WebGL drivers.
+  // Give capable GPUs a head start on the common winter materials only.
+  if (c.extensions.has("KHR_parallel_shader_compile") && !CoastUI.requested()) {
     await yieldToPage();
-    ee.visible = w.group.visible = N.group.visible = true;
-    if (F) F.group.visible = true;
-    if (L) L.group.visible = true;
-    ye.group.visible = true;
-    s.position.set(-87, 83, 271);
-    s.lookAt(0, 28, 4);
-    s.updateMatrixWorld();
-    updateSceneLOD(s);
     const previous = c.getRenderTarget();
     c.setRenderTarget(a.composer.readBuffer);
     try {
-      await c.compileAsync(o, s);
+      await c.compileAsync(M.group, s, o);
     } catch (err) {
       console.warn("Shader preparation deferred until first draw", err);
     } finally {
       c.setRenderTarget(previous);
     }
-    await yieldToPage();
-    c.shadowMap.needsUpdate = true;
-    a.render();
-    await new Promise(resolve => requestAnimationFrame(resolve));
-    ye.group.visible = false;
-    ee.visible = w.group.visible = N.group.visible = false;
-    if (F) F.group.visible = I.group.visible = false;
-    if (L) L.group.visible = false;
   }
+  c.shadowMap.needsUpdate = true;
   h.loader(1);
   requestAnimationFrame(Zt);
   async function Qt(e, t = 600) {
@@ -45151,10 +45209,13 @@ ${a.trim().slice(0, 400)}`);
       };
     },
   };
-  paintSky(zf);
   CoastUI.ready({
     start: m.start,
-    travel: (id) => m.travel(id, true),
+    travel: async (id, ride) => {
+      if (ride && W.mode === "walk" && !W.riding) return m.ride(whale, id);
+      await m.travel(id, true);
+      if (f[id]) await m.enter(id);
+    },
   });
   return (n && (window.__app = $t), $t);
 }
@@ -45214,7 +45275,9 @@ var Sy = new URLSearchParams(location.search),
   Ay = Sy.get("q") === "low" || (!ultra && (Cy || wy || ky)) ? "low" : "high";
 function jy() {
   try {
-    return !!document.createElement(`canvas`).getContext(`webgl2`);
+    return !!Ny.getContext("webgl2", {
+      alpha: true, antialias: false, stencil: false, powerPreference: "high-performance",
+    });
   } catch {
     return !1;
   }
@@ -45240,6 +45303,10 @@ Ny.addEventListener(`webglcontextlost`, (e) => {
         ));
 });
 async function Py() {
+  const audio = L_();
+  CoastUI.connectAudio(audio);
+  // Do not block the first paint on a WebGL context or a cold GPU process.
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   if (!jy()) {
     My();
     return;
@@ -45251,10 +45318,17 @@ async function Py() {
     document.fonts.load(`700 40px Syncopate`),
     document.fonts.load(`400 12px Michroma`),
   ]).catch(() => {});
+  // Let the painting, keyboard navigation and the small whale show before
+  // building the environment map and the much larger interactive scenes.
+  await new Promise((done) => requestAnimationFrame(done));
+  paintSky(zf);
   await Promise.race([e, new Promise((e) => setTimeout(e, 4e3))]);
+  await new Promise((done) => requestAnimationFrame(done));
+  await yieldToPage();
   try {
     await yy({
       canvas: Ny,
+      audio,
       quality: Ay,
       debug: Sy.has(`debug`),
       reducedMotion: Ty,

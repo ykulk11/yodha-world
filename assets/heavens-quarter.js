@@ -569,7 +569,7 @@ function trainingHall(k) {
     "Take the lift by the blue seats. Turn left off the training mat for the trophy gallery.",
     "One cup has a second name scratched beneath the winner’s. Its owner carried it around the world looking for a rematch.",
   );
-  k.sign("FLASH  STEP", 0, 5.53, -9.85, 7.54, 1.14, pale, lacquer);
+  k.sign("SKY  DECK   ↑", 0, 5.53, -9.85, 7.54, 1.14, pale, lacquer);
   for (const s of sides)
     k.rod([s * 3.47, 7, -9.85], [s * 3.47, 6.02, -9.85], 0.039, black);
   lift(k, 0, -13.19, 0, "▲    SKY DECK", cyan);

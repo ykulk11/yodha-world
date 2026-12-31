@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0d2050" />
     <meta
       name="description"
-      content="Explore Yodha Kulkarni’s writing, projects, experience, music and games in a world you can walk and sail through."
+      content="Explore Yodha Kulkarni’s writing, projects, experience, music and sport in a world you can walk and sail through."
     />
     <title>Yodha Kulkarni</title>
     <link rel="icon" href="./assets/monogram.svg" />
@@ -34,6 +34,8 @@
     <link rel="stylesheet" href="./assets/main-Brs24G66.css" />
     <link rel="stylesheet" href="./assets/coast.css" />
     <link rel="stylesheet" href="./assets/expedition.css" />
+    <link rel="stylesheet" href="./assets/reading.css" />
+    <link rel="stylesheet" href="./assets/postcards.css" />
     <script type="module" src="./assets/coast.js"></script>
     <script type="module" src="./assets/main-D9LP5rMj.js"></script>
   </head>
@@ -80,7 +82,7 @@
           <button data-route="tower">Experience</button>
           <button data-route="archive">Writing &amp; projects</button>
           <button data-route="music">Music</button>
-          <button data-route="arena">Games &amp; sport</button>
+          <button data-route="arena">Sport &amp; design</button>
         </nav>
         <div class="mast-end">
           <button id="listen" aria-pressed="false" type="button">
@@ -100,10 +102,18 @@
       </div>
       <div class="identity">
         <h1><span>Yodha</span> <em>Kulkarni</em></h1>
-        <button class="depart" data-route="home">
-          <span>Enter my world</span
-          ><svg viewBox="0 0 36 20"><use href="#east" /></svg>
-        </button>
+        <div class="invitation">
+          <button class="depart" data-route="home">
+            <span>Enter my world</span
+            ><svg viewBox="0 0 36 20"><use href="#east" /></svg>
+          </button>
+          <button id="read" type="button" aria-haspopup="dialog" aria-label="Read portfolio">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 6C9 4 6 3.5 2 4.5V19Q7 17.5 12 20Q17 17.5 22 19V4.5C18 3.5 15 4 12 6V20"/>
+            </svg>
+            <span>Read<span> portfolio</span></span>
+          </button>
+        </div>
         <div class="waiting" role="status" aria-live="polite"></div>
       </div>
       <footer class="shore">
@@ -142,6 +152,29 @@
         </button>
       </footer>
     </main>
+    <dialog id="reader" aria-labelledby="reader-brand">
+      <header class="reader-head">
+        <img src="./assets/monogram.svg" alt="" />
+        <span id="reader-brand">Yodha Kulkarni</span>
+        <button id="reader-close" type="button" aria-label="Close portfolio" autofocus>
+          <svg viewBox="0 0 24 24"><use href="#close-icon"/></svg>
+        </button>
+      </header>
+      <div class="reader-body">
+        <nav id="chapters" aria-label="Portfolio chapters"></nav>
+        <select id="chapter-select" aria-label="Portfolio chapter"></select>
+        <article id="chapter" tabindex="0" aria-labelledby="chapter-title">
+          <header>
+            <h2 id="chapter-title" aria-live="polite"></h2>
+            <button id="visit" type="button">Visit room
+              <svg viewBox="0 0 36 20"><use href="#east"/></svg>
+            </button>
+          </header>
+          <div id="entries"></div>
+          <button id="next-chapter" type="button"></button>
+        </article>
+      </div>
+    </dialog>
     <dialog id="guide" aria-labelledby="guide-title">
       <div class="guide-top">
         <h2 id="guide-title">Island guide</h2>
@@ -149,7 +182,12 @@
           <svg viewBox="0 0 24 24"><use href="#close-icon" /></svg>
         </button>
       </div>
-      <section class="routes">
+      <section class="nearby" aria-labelledby="nearby-name">
+        <h3 id="nearby-name">Winter Harbour</h3>
+        <div id="nearby-routes"></div>
+        <button type="button" id="guide-flight">Ride the sky whale ↗</button>
+      </section>
+      <section class="routes" aria-label="Other islands">
         <button data-route="baratie">
           <svg viewBox="0 0 48 48">
             <path
@@ -188,11 +226,9 @@
         <button data-route="copley">Mainland</button>
       </div>
       <p>
-        Tap the sky in a painting to reveal its constellation, or select the
-        whale for a ride. Open the island map to track discoveries and
-        challenges. Find all three stars on an island to fly with the pod.<span
-          class="keys"
-        >
+        Select a light in a painting to visit that place. Tap the open sky
+        to draw a constellation. On the islands, gold stars mark stories
+        and blue arrows connect floors. Use the camera to save a postcard.<span class="keys">
           Press 7 for Baratie, 8 for Grand Blue or 9 for Heavens Arena.</span
         >
       </p>
@@ -229,8 +265,8 @@
         </p>
       </details>
     </dialog>
-    <button id="world-guide" class="guide-link" aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24"><use href="#atlas-icon" /></svg>Islands
+    <button id="world-guide" class="guide-link" aria-haspopup="dialog" aria-label="Islands">
+      <svg viewBox="0 0 24 24"><use href="#atlas-icon" /></svg><span>Islands</span>
     </button>
     <canvas
       id="c"
@@ -240,16 +276,15 @@
     <button
       id="local-map"
       hidden
-      aria-label="Open island map and journal"
+      aria-label="Open island map and stories"
       aria-haspopup="dialog"
     >
-      <span></span><b></b>
+      <span></span>
     </button>
     <div id="field-note" role="status" hidden>
       <b></b>
       <p></p>
     </div>
-    <div id="trail" hidden></div>
     <button id="direction" type="button" title="Stop tracking" hidden>
       <span>↑</span><b></b> ×
     </button>
@@ -295,7 +330,34 @@
       >
         <span class="mark">Y</span><span class="name">Yodha</span>
       </button>
+      <button type="button" id="camera" aria-keyshortcuts="P" title="Save a postcard (P)"
+        aria-label="Save a postcard" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 6l1.5-2h5L16 6h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+      </button>
     </header>
+    <dialog id="postcard" aria-labelledby="card-title">
+      <header>
+        <h2 id="card-title">Postcard</h2>
+        <button id="card-close" aria-label="Close camera" type="button" autofocus>
+          <svg viewBox="0 0 24 24"><use href="#close-icon"/></svg>
+        </button>
+      </header>
+      <img id="card-preview" alt="" />
+      <label id="inscription">
+        <span>Note</span>
+        <input type="text" id="card-caption" maxlength="56" placeholder="Add a note (optional)" autocomplete="off"/>
+      </label>
+      <footer>
+        <label><input id="card-frame" type="checkbox" checked/> Include frame</label>
+        <a id="card-save" download>Save PNG
+          <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/></svg>
+        </a>
+      </footer>
+      <div id="card-status" role="status"></div>
+    </dialog>
     <button id="sound" type="button" aria-pressed="false">Sound off</button>
     <button id="map-btn" type="button" aria-keyshortcuts="M">Map</button>
     <button id="skip" type="button" aria-keyshortcuts="Space Escape">

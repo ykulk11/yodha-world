@@ -2,52 +2,63 @@
 
 **[Open the live website in Chrome](https://ykulk11.github.io/yodha-world/)** · [Download the complete Mac ZIP](https://github.com/ykulk11/yodha-world/raw/refs/heads/main/Yodha-World-Expedition.zip)
 
-Explore my portfolio on foot, by boat or on the back of a sky whale. Choose a painting and enter its world, or jump straight to the portfolio using the navigation at the top.
+Start at the snow-covered pier, sail to the other islands or fly with a family of sky whales. To go straight to the writing, choose **Read portfolio** on any painting.
 
-## Open locally
+[About](https://ykulk11.github.io/yodha-world/#read/about) · [Experience](https://ykulk11.github.io/yodha-world/#read/experience) · [Writing & projects](https://ykulk11.github.io/yodha-world/#read/writing) · [Music](https://ykulk11.github.io/yodha-world/#read/music) · [Sport & design](https://ykulk11.github.io/yodha-world/#read/sport)
 
-Unzip the whole folder. On macOS, double-click **Start Yodha.command** with Python 3 installed. The launcher opens a local browser tab and prints its address. Keep the Terminal window open while you explore. Press Control-C to stop the server.
+## From the paintings
 
-If you cloned the repository or downloaded GitHub’s source archive, the launcher may lack its executable flag. You can always run `python3 serve.py` from this directory. Pass `--no-browser` to print the address without opening a tab. The site uses ES modules and loads terrain through HTTP. Opening index.html directly from Finder will prevent the world from loading.
+- Use the left and right arrows or swipe to switch islands. Select a glowing light to visit the place it marks. The four lights on Winter Harbour lead to the great tree, village, sled mountain and About room.
+- Choose the whale to take off above the island. Tap the open sky for a constellation or drag a trail of stars.
+- The top links open the five portfolio rooms. On phones, open the menu at the top right. The reading view works without WebGL, and each chapter has a link you can copy from the address bar.
+- Select the **YK** mark in the world to return to the paintings.
 
-Use a browser with WebGL 2 and hardware acceleration. No build step, package install, or cloud account is required.
+## On the pier
 
-## Mac graphics and motion
+Walk forward to the brass rings on the left and press **E** to fly with the whale and its two calves. A little farther on, the ship is moored on the right. Continue to the warm windows of the harbour office for a guide to the village, mountain, tree, lake and fairground.
 
-The default mode adjusts the resolution of the 3D scene to the window size and sustained frame rate. The interface stays at the display’s native resolution. With Reduce Motion enabled, the arrival flight is skipped.
+| Action | Keyboard and mouse |
+| --- | --- |
+| Move and look around | WASD or arrow keys, Shift to run, Space to jump, drag to look, scroll to zoom |
+| Open a door, read a story or board a ride | E near the prompt |
+| Take a postcard | P or the camera beside YK. Add a note or clear **Include frame**, then select **Save PNG**. The image stays on your device. |
+| Fly | W and S change altitude, A and D adjust speed, E or Escape lands |
+| Sail | W and S control the throttle, A and D steer. Slow down at a pier and press E to dock. |
+| Navigate | M opens the map. H returns to the harbour. Keys 1–5 visit the portfolio buildings and 6 takes you to the mainland dock. |
+| Skip the arrival flight | Space or Escape |
 
-- Press the **backtick key** (usually below Escape) in the world to show or hide FPS, the slowest frame during the last sample, render resolution and triangle count. You can also append `?fps` to the local address.
-- Use `?q=low` for a lighter scene, or `?q=low&fps` to show the meter too. Use `?q=high` to prioritize fine detail on a faster GPU. That mode disables automatic resolution reductions.
-- Use small two-finger scrolls on a Mac trackpad to adjust your camera distance. Drag to look around. Opening the island guide pauses the scene.
+On touchscreens, use the joystick to move and drag the view to look around. Tap **Use** when a prompt appears. On the whale, move the joystick up or down for altitude and sideways for speed.
 
-## Explore
+## Beyond the harbour
 
-Use the arrows or swipe between four paintings. Tap the open sky to reveal a different constellation on each cover, or draw a trail of stars by dragging. Select the whale to fly over the island in the painting. **W / S** change altitude and **A / D** change speed. Drag to look around and press **E** to land. The mobile joystick controls height and speed.
+Open **Islands** for direct routes or take the ship. On each island, **Map** shows the current floor, nearby doors and local stories. Gold stars mark stories and blue arrows connect levels. Select **Track** for a bearing to the next door or landmark. Tap the bearing or press Escape to clear it.
 
-The main button takes you straight to the island. **Space** or **Escape** skips the arrival flight. The links at the top open the five portfolio rooms directly. Select the YK mark to return to the paintings.
-
-- **WASD** or the arrow keys move. **Shift** runs, **Space** jumps and dragging looks around. Press **E** near a doorway, dock or marker. Touch devices have a joystick and an action button.
-- **M** opens the map. **H** takes you to the harbour. **1–5** visit the portfolio buildings and **6** takes you to the mainland dock.
-- Open **Islands** to travel instantly, or take the boat. Use **W / S** for throttle and **A / D** to steer. Slow down near a pier and press **E** to dock.
-
-### Three island routes
-
-| Key | Island | Things to try |
+| Key | Island | Places to visit |
 | --- | --- | --- |
-| 7 | Baratie | Cross the dining room to the aft ladder, read the captain’s charts, shop along Market Quay and climb the lighthouse. |
-| 8 | Grand Blue | Walk through the dive club to the tide gate or follow the east pier. Dive to the wreck and swim through a break in the hull to find the pearl grotto. |
-| 9 | Heavens Arena | Follow the lanterns through the night market. Take the lift to the training hall, visit the trophy gallery, then take the rear lift to the skywalk and observatory. |
+| 7 | Baratie | Read the charts above the restaurant, walk along Market Quay or climb the lighthouse. |
+| 8 | Grand Blue | Visit the dive club, swim through the wreck or explore the coral garden. Hold Space to rise and C to dive, or use the depth arrows on touchscreens. Use a blue marker to surface. |
+| 9 | Heavens Arena | Walk down Lantern Row, take the lift to the training hall or look out from the sky deck. |
 
-Underwater, hold **Space** to rise or **C** to dive. Touch devices have up and down controls. Swim to a blue marker and use it to surface.
+## Open the Mac download
 
-The island map shows your floor, nearby doors and a list of discoveries. Choose **Track** to follow a bearing. The arrow points toward the next lift or marker. Follow the paths around walls. Gold stars mark discoveries and blue arrows connect levels. Press **Escape** or tap the bearing to stop tracking. You can return to the pier or call the whale from the map.
+1. Unzip the entire folder and double-click **Start Yodha.command**. The launcher needs Python 3 and opens a local browser tab. All the artwork, fonts and terrain are in the download.
+2. Keep Terminal open while exploring. Press **Control-C** there to stop the local server.
 
-Find all three entries on an island to unlock two whale calves that join your flights over it.
+You can also run `python3 serve.py` in the extracted folder. Add `--no-browser` to print the address without opening a tab. The browser needs the local HTTP server to load the 3D modules and terrain. No build or package installation is necessary to run the site.
 
-All nine discoveries are saved in this browser on this site. Clearing site data resets the logbook. Running the site at a different address starts a separate logbook.
+## Graphics and motion
 
-## Project notes
+Use WebGL 2 and hardware acceleration for the 3D world. The default mode adjusts render resolution to the display and frame rate. The paintings and interface stay sharp. The system Reduce Motion preference skips the arrival flight. Opening a map of an island, the guide or the postcard camera pauses the world.
 
-The source ZIP supplied a built Three.js site. The entry module in `assets/main-D9LP5rMj.js` contains the bundled engine and world integration. The new landing interface is in `index.html`, `assets/coast.css`, `assets/coast.js` and `assets/scenes.js`. Frame timing, display resolution and distant object detail are controlled by `assets/performance.js` and `assets/scene-lod.js`. The cached light placement files in `data/lights-*.bin` correspond to the original five building exteriors. If you edit those models, use `?rebuildLights` to calculate their lighting from the new geometry on load. The character rig and cloth animation are in `assets/traveller.js`. Island positions, terrain, piers and collision setup are in `assets/archipelago.js`. The three buildings live in `baratie.js`, `grand-blue.js` and `heavens.js` with shared geometry in `island-kit.js`.
+- Append `?q=low` to the address for lighter graphics. Use `?q=high` on a faster GPU to prioritize detail and disable adaptive resolution.
+- Press the **backtick** key in the world or add `?fps` to show the graphics diagnostics. For both options use `?q=low&fps`.
 
-The interactive map and discovery log are in `assets/journal.js` and `assets/nautical-chart.js`. Flight and the landing page share a procedural whale in `assets/sky-whale.js`. The original portfolio rooms include some unfinished personal and career fields. The instrument serif license is included in `assets/fonts`. See the Island guide for the series credits and ARTWORK.md for artwork details.
+## Editing and packaging
+
+- Change the portfolio text in [assets/portfolio.js](assets/portfolio.js). The walkable rooms and [reading view](assets/reader.js) share it.
+- The [harbour](assets/harbour.js), [painting lights](assets/landmarks.js), [whales](assets/sky-whale.js) and [postcard camera](assets/postcards.js) are separate modules. The bundled Three.js engine and world integration are in [assets/main-D9LP5rMj.js](assets/main-D9LP5rMj.js).
+- [assets/archipelago.js](assets/archipelago.js) defines island positions and landing points. [assets/journal.js](assets/journal.js) and [assets/nautical-chart.js](assets/nautical-chart.js) handle stories and directions.
+- [assets/performance.js](assets/performance.js) and [assets/scene-lod.js](assets/scene-lod.js) manage graphics quality. After changing exterior geometry, use `?rebuildLights` to bypass the cached light positions in `data/lights-*.bin`.
+- Run `python3 tools/package.py` after editing the site. Use `python3 tools/package.py --check` to verify the ZIP matches the site and includes an executable launcher.
+
+See [ARTWORK.md](ARTWORK.md) for the paintings and island references. The Instrument Serif license is in [assets/fonts](assets/fonts/Instrument-Serif-LICENSE.txt).

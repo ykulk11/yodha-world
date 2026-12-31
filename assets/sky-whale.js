@@ -1,3 +1,5 @@
+import { instrument } from "./harbour.js";
+
 // One articulated model in two scales. The spine is local +Z. Pectoral
 // fins and the paired horizontal flukes are lofted along local X.
 const { sin, cos, PI } = Math;
@@ -281,13 +283,20 @@ export function paintSky(T) {
   sync();
 }
 
-export function skyRide(T, scene, reduced) {
+export function skyRide(T, scene, reduced, harbour) {
   const { model, clock, tint } = buildWhale(T);
   scene.add(model);
   model.visible = false;
   model.scale.setScalar(1.68);
   // The calves share the parent's geometry, textures, shader and time.
   const calves = [model.clone(), model.clone()];
+  // A moving model inside the brass instrument shows where to board.
+  // Share the main skin and geometry, omitting the full-size particle wake.
+  const dial = model.children[0].clone();
+  dial.name = "Whale in the brass armillary";
+  dial.position.set(instrument.x, instrument.y, instrument.z);
+  dial.scale.setScalar(0.106);
+  harbour.add(dial);
   for (const calf of calves) scene.add(calf);
   function pod(visible, now) {
     for (let i = 0; i < 2; i++) {
@@ -329,6 +338,15 @@ export function skyRide(T, scene, reduced) {
     dist: 25,
     side: 1.39,
     off: "Land on the island",
+    dial(camera, now) {
+      dial.visible = camera.distanceToSquared(dial.position) < 72 * 72;
+      if (!dial.visible) return;
+      const t = reduced ? 0 : now;
+      clock.value = t;
+      paint("home");
+      dial.rotation.set(0.1, -PI/2 + 0.4 * sin(t * 0.6), -0.18, "ZYX");
+      dial.position.y = instrument.y + 0.085 * sin(t * 1.2);
+    },
     migrate(site, plan, now) {
       pod(false, now);
       model.visible = !!site && !plan?.area.swim && !reduced;
@@ -388,7 +406,7 @@ export function skyRide(T, scene, reduced) {
         0.11 * speed + 0.035 * sin(a * 4),
         "YXZ",
       );
-      pod(this.joined, now);
+      pod(true, now);
       model.updateMatrixWorld();
       return false;
     },

@@ -370,6 +370,28 @@ export async function createArchipelago(T, scene, makeArea) {
       yaw: PI,
     };
   }
+  // Painting lights use the same landing pads as the lifts and dive lines.
+  // A few viewpoints are already on the ground floor.
+  const landings = {};
+  function viewpoint(id, name, x, z, yaw, floor = "ground") {
+    landings[id + "/" + name] = { spot: spots[id], floor, x, z, yaw };
+  }
+  function fromDoor(id, floor, name = floor, index = 0) {
+    const gate = Object.values(spots[id].plans)
+      .flatMap((plan) => plan.places)
+      .filter((place) => place.to === floor)[index];
+    viewpoint(id, name, gate.tx, gate.tz, gate.yaw, floor);
+  }
+  fromDoor("baratie", "bridge");
+  fromDoor("baratie", "lantern");
+  viewpoint("baratie", "market", 33.5, 38.3, PI);
+  fromDoor("blue", "reef");
+  fromDoor("blue", "reef", "garden", 1);
+  viewpoint("blue", "club", 0, 6.9, PI);
+  fromDoor("heavens", "dojo");
+  fromDoor("heavens", "roof");
+  viewpoint("heavens", "market", -17, 23.8, -PI / 2);
+
   // The existing renderer caches a single sun shadow map. Reframe it only
   // when changing islands, avoiding three extra shadow passes per frame.
   let current = null;
@@ -405,5 +427,5 @@ export async function createArchipelago(T, scene, makeArea) {
     sun.shadow.bias = nearby ? -0.00009 : -0.0006;
     renderer.shadowMap.needsUpdate = true;
   }
-  return { spots, seaColliders, shores, update };
+  return { spots, landings, seaColliders, shores, update };
 }

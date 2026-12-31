@@ -108,7 +108,7 @@ function gallery(k, i) {
   }
 }
 
-function scoreboard(k) {
+function arenaDirectory(k) {
   // Raised judges' box against the rear facet, clear of the main aisle.
   k.wall(0, -14.02, 4.95, 5.18);
   k.box(0, 0.52, -14.25, 5, 1.04, 4.78, ink);
@@ -123,12 +123,12 @@ function scoreboard(k) {
   k.box(0, 5.32, -14.38, 7.4, 4.86, 0.48, steel);
   k.box(0, 5.32, -14.11, 7.22, 4.7, 0.16, night);
   k.box(0, 3.24, -14.02, 6.87, 0.1, 0.05, gold);
-  k.sign("BATTLE  OLYMPIA", 0, 6.91, -13.99, 6.32, 0.72, light, night);
-  k.sign("03:00", 0, 4.92, -13.99, 2.24, 0.85, ivory, night);
+  k.sign("HEAVENS  ARENA", 0, 6.91, -13.99, 6.32, 0.72, light, night);
+  crownMark(k, 4.94, -13.92, gold);
   for (const side of [-1, 1]) {
     const x = side * 2.39;
     const color = side < 0 ? red : blue;
-    k.sign("00", x, 5.05, -13.98, 1.95, 1.85, ivory, color);
+    k.sign(side < 0 ? "EXIT" : "LIFT", x, 5.05, -13.98, 1.95, .72, ivory, color);
     for (let j = 0; j < 3; j++) {
       k.box(x + 0.35 * (j - 1), 3.78, -14.01, 0.24, 0.18, 0.08, color);
     }
@@ -316,7 +316,7 @@ export function build(k) {
   competitionFloor(k);
   shell(k);
   gate(k);
-  scoreboard(k);
+  arenaDirectory(k);
   rafters(k);
   tower(k);
   trainingShell(k);

@@ -1,3 +1,4 @@
+import { paintingLights } from "./landmarks.js";
 import { starlight } from "./starlight.js";
 // Only the current and outgoing artwork are composited. A late decode from
 // an earlier arrow press cannot change the selected destination.
@@ -14,6 +15,7 @@ export function islandScenes(onChange) {
     art = get("seascape"),
     waypoints = get("waypoints");
   starlight(coast);
+  const layoutLights = paintingLights(coast, art);
   const primary = coast.querySelector(".depart");
   let selected = 0,
     requested = 0,
@@ -63,6 +65,7 @@ export function islandScenes(onChange) {
     primary.firstElementChild.textContent = selected
       ? "Visit " + name
       : "Enter my world";
+    layoutLights();
     frame.className = "current incoming";
     function discard() {
       if (art.lastElementChild === frame) previous.remove();

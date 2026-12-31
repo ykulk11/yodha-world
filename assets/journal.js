@@ -2,56 +2,12 @@ import { waterView } from "./underwater.js";
 import { drawChart } from "./nautical-chart.js";
 
 const byId = (id) => document.getElementById(id);
-const key = "yodha:logbook:1";
-const pink = "#ffb99b",
-  ice = "#6ee9f7",
-  gold = "#ffda8b";
-const icon = { find: "✦", door: "↕", run: "⚑" };
-const trials = {
-  baratie: {
-    floor: "ground",
-    title: "Market run",
-    x: 5,
-    z: -3,
-    seconds: 55,
-    route: [
-      [27, 16.4, "Fish auction"],
-      [40, 16.4, "Citrus stall"],
-      [27, 34.4, "Spice stall"],
-      [5, -3, "Return to the galley"],
-    ],
-  },
-  heavens: {
-    floor: "dojo",
-    title: "Flash Step",
-    x: 0,
-    z: 0,
-    seconds: 19,
-    route: [
-      [-3, -3],
-      [3, -3],
-      [3, 3],
-      [-3, -3],
-      [-3, 3],
-      [3, -3],
-      [0, 0],
-    ],
-  },
-  blue: {
-    floor: "reef",
-    title: "Current rider",
-    x: 1,
-    z: 21,
-    seconds: 42,
-    route: [
-      [0, 11, "Follow the descent line", 3],
-      [0, 1, "Enter the wreck", 2],
-      [0, -11, "Find the bell", 3],
-      [-12, -11, "Break in the hull", 4],
-      [-25, -11, "Pearl grotto", 2],
-    ],
-  },
-};
+const colors = { find: "#ffda8b", door: "#6ee9f7" };
+const icon = { find: "✦", door: "↕" };
+const touch = matchMedia("(pointer: coarse)").matches;
+const swimTip = touch
+  ? "Hold ↑ or ↓ to change depth. Swim to a blue marker to surface."
+  : "Rise with Space and dive with C. Swim to a blue marker to surface.";
 const arrivals = {
   baratie:
     "Through the restaurant to the bridge. Right at the gangway for the market.",
@@ -59,19 +15,6 @@ const arrivals = {
   heavens:
     "The lift is inside the arena on the right. Lantern Row is left of the plaza.",
 };
-const colors = { find: gold, door: ice, run: pink };
-function load() {
-  try {
-    const a = JSON.parse(localStorage.getItem(key));
-    if (a?.found && a?.best) return a;
-  } catch {}
-  return { found: {}, best: {} };
-}
-function save(s) {
-  try {
-    localStorage.setItem(key, JSON.stringify(s));
-  } catch {}
-}
 function pin(T, symbol, color) {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
@@ -99,38 +42,6 @@ function pin(T, symbol, color) {
     toneMapped: false,
   });
 }
-function createRun(T, scene) {
-  const marks = new T.Group();
-  marks.name = "Trial • checkpoint";
-  scene.add(marks);
-  const rim = new T.MeshBasicMaterial({
-    color: 0xffda75,
-    side: T.DoubleSide,
-    toneMapped: false,
-    transparent: true,
-    opacity: 0.94,
-  });
-  const circle = new T.Mesh(new T.RingGeometry(1.22, 1.33, 56), rim);
-  circle.rotation.x = -Math.PI / 2;
-  marks.add(circle);
-  const diamond = new T.Mesh(new T.OctahedronGeometry(0.325), rim);
-  diamond.position.y = 1.12;
-  marks.add(diamond);
-  const column = new T.Mesh(
-    new T.CylinderGeometry(1.33, 1.33, 1.6, 40, 1, true),
-    new T.MeshBasicMaterial({
-      color: 0xffb73a,
-      transparent: true,
-      opacity: 0.17,
-      depthWrite: false,
-      side: T.DoubleSide,
-    }),
-  );
-  column.position.y = 0.8;
-  marks.add(column);
-  marks.visible = false;
-  return { marks, circle, column, diamond };
-}
 export function journal({
   T,
   spots,
@@ -145,29 +56,21 @@ export function journal({
   click,
   reduced,
 }) {
-  const data = load(),
-    water = waterView(T, scene, stage, actor);
-  const { marks, circle, column, diamond } = createRun(T, scene);
+  const water = waterView(T, scene, stage, actor);
   const book = byId("chart"),
     chip = byId("local-map"),
-    timeline = byId("trail"),
     note = byId("field-note"),
     beam = byId("direction"),
     buoy = byId("depth-keys");
   const images = Object.fromEntries(
     Object.keys(icon).map((type) => [type, pin(T, icon[type], colors[type])]),
   );
-  const checked = pin(T, "✓", "#a1edcb");
   const marker = new T.Vector3();
   let here = null,
     plan = null,
     goal = null,
-    challenge = null,
     expires = 0,
     active = false;
-  function complete() {
-    return !!here && logItems(here).every((p) => data.found[p.id]);
-  }
   const isVisible = () =>
     state.mode === "walk" && !state.busy && !state.riding && here;
   function notice(label, text, seconds = 6) {
@@ -181,81 +84,23 @@ export function journal({
       .flatMap((p) => p.places)
       .filter((a) => a.type === "find");
   }
-  function stamp() {
-    if (!here) return;
-    const total = logItems(here).filter((a) => data.found[a.id]).length;
-    chip.querySelector("span").textContent = plan.label;
-    chip.querySelector("b").textContent = total + " / 3";
-    chip.title = here.title + " · Open island map (M)";
-    return total;
-  }
-  function find(point) {
-    const fresh = !data.found[point.id];
-    data.found[point.id] = true;
-    save(data);
-    point.sprite.material = checked;
-    if (goal === point) goal = null;
-    const total = stamp();
-    notice(
-      point.title + (fresh ? "  ·  " + total + " / 3" : ""),
-      point.body +
-        (fresh && total === 3
-          ? " Open the map and ride the whale. Two calves will join you over " +
-            here.title +
-            "."
-          : ""),
-      9,
-    );
-  }
   function stop() {
-    if (challenge && plan) for (const p of plan.places) p.enabled = true;
     goal = null;
-    challenge = null;
-    marks.visible = false;
     beam.hidden = true;
-    timeline.hidden = true;
-  }
-  function trial() {
-    if (challenge) return;
-    const spec = trials[here.id];
-    challenge = { spec, index: 0, start: state.now };
-    for (const p of plan.places) p.enabled = false;
-    goal = null;
-    note.hidden = true;
-    timeline.hidden = false;
-    marks.visible = true;
-    const wet = plan.id === "reef";
-    circle.rotation.x = wet ? 0 : -Math.PI / 2;
-    column.visible = !wet;
-    diamond.visible = !wet;
   }
   function use(p) {
     if (!isVisible() || book.open) return;
     click();
+    if (goal === p) stop();
     if (p.type === "door") return move(p.to, p.tx, p.tz, p.yaw);
-    if (p.type === "find") find(p);
-    if (p.type === "run") trial();
+    notice(p.title, p.body, 10);
   }
   for (const spot of Object.values(spots)) {
-    const spec = trials[spot.id],
-      floor = spot.plans[spec.floor];
-    if (floor)
-      floor.places.push({
-        type: "run",
-        floor: spec.floor,
-        id: spot.id + "/trial",
-        x: spec.x,
-        z: spec.z,
-        radius: 2.15,
-        position: new T.Vector3(spot.x + spec.x, floor.base, spot.z + spec.z),
-        label: "Start " + spec.title,
-        accentCss: pink,
-      });
     for (const pl of Object.values(spot.plans)) {
       for (const point of pl.places) {
         point.onUse = () => use(point);
         const sprite = (point.sprite = new T.Sprite(
-          data.found[point.id] ? checked : images[point.type],
+          images[point.type],
         ));
         sprite.name = "Marker • " + point.label;
         sprite.visible = false;
@@ -293,15 +138,17 @@ export function journal({
     if (plan.area.swim) water.dive(here);
     if (prior === here && tracked && tracked.floor !== previous?.id)
       goal = tracked;
-    stamp();
+    chip.querySelector("span").textContent = plan.label;
+    chip.setAttribute("aria-label", "Open map · " + plan.label);
+    chip.title = here.title + " · Open island map (M)";
     if (id !== "ground")
       notice(
         plan.label,
         plan.area.swim
-          ? "Swim with the movement keys. Hold Space to rise or C to dive. Follow the ropes back to the surface."
+          ? swimTip
           : id === "dojo"
-            ? "Step onto the mat for Flash Step. A second lift leads to the roof."
-            : "Look for the gold star and use the blue marker to return.",
+            ? "The trophy gallery is on the left. Take the lift across the hall for a view from the roof."
+            : "Gold stars mark local stories. Blue arrows lead back.",
         6,
       );
   }
@@ -331,24 +178,18 @@ export function journal({
   function display() {
     byId("chart-island").textContent = here.title;
     byId("chart-level").textContent = plan.label;
-    byId("chart-status").textContent = stamp() + " of 3 discoveries";
-    byId("chart-ride").textContent = complete()
-      ? "Fly with the pod ↗"
-      : "Ride the sky whale ↗";
+    byId("chart-status").textContent = here.series;
     byId("chart-clue").textContent =
       plan.id === "ground"
         ? arrivals[here.id]
         : plan.area.swim
-          ? "Rise with Space and dive with C. Swim to a blue marker to surface."
-          : "Blue arrows connect floors. Use E at a marker.";
+          ? swimTip
+          : "Blue arrows connect floors. " + (touch ? "Tap Use near a marker." : "Press E near a marker.");
     const target = routeTo(goal);
     const rows = byId("chart-list");
     rows.replaceChildren();
     const local = plan.places.filter((p) => p.type === "door");
-    const race = Object.values(here.plans)
-      .flatMap((p) => p.places)
-      .filter((p) => p.type === "run");
-    const entries = [...local, ...logItems(here), ...race];
+    const entries = [...local, ...logItems(here)];
     const numbers = new Map();
     entries.forEach((p, i) => {
       const current = p === goal;
@@ -359,19 +200,10 @@ export function journal({
       row.style.setProperty("--key", colors[p.type]);
       tag.textContent = String(i + 1).padStart(2, "0");
       numbers.set(p, String(i + 1));
-      label.textContent = (data.found[p.id] ? "✓ " : "") + p.label;
-      desc.textContent =
-        p.type === "find"
-          ? data.found[p.id]
-            ? p.body
-            : p.hint
-          : p.type === "run"
-            ? here.plans[p.floor].label +
-              " · " +
-              trials[here.id].seconds +
-              " s" +
-              (data.best[here.id] ? " · Best " + data.best[here.id] + " s" : "")
-            : "To " + here.plans[p.to].label;
+      label.textContent = p.label;
+      desc.textContent = p.type === "find"
+        ? p.hint
+        : "To " + here.plans[p.to].label;
       label.append(desc);
       const use = document.createElement("strong");
       use.textContent = current ? "Clear" : "Track";
@@ -420,7 +252,7 @@ export function journal({
         }
         e.stopImmediatePropagation();
       } else if (
-        (goal || challenge) &&
+        goal &&
         e.key === "Escape" &&
         !byId("guide").open
       ) {
@@ -451,56 +283,6 @@ export function journal({
     if (beam.lastElementChild.textContent !== text)
       beam.lastElementChild.textContent = text;
   }
-  function race(now) {
-    const { spec, start, index } = challenge;
-    const remaining = spec.seconds - (now - start);
-    if (remaining < 0) {
-      stop();
-      notice("Time’s up", "Return to the starting flag to try again.", 4);
-      return;
-    }
-    const [x, z, desc, altitude] = spec.route[index];
-    const dx = player.position.x - here.x - x,
-      dz = player.position.z - here.z - z;
-    const dy = altitude ? player.position.y + 1 - plan.base - altitude : 0;
-    if (Math.hypot(dx, dz, dy) < (altitude ? 1.9 : 1.5)) {
-      click();
-      if (++challenge.index === spec.route.length) {
-        const time = (now - start).toFixed(1);
-        if (!data.best[here.id] || Number(time) < Number(data.best[here.id])) {
-          data.best[here.id] = time;
-          save(data);
-        }
-        notice(
-          spec.title + " · " + time + " s",
-          "Route complete. Personal best " + data.best[here.id] + " s.",
-          7,
-        );
-        stop();
-        return;
-      }
-    }
-    const wet = plan.id === "reef";
-    marks.position.set(here.x + x, plan.base + (altitude || 0.13), here.z + z);
-    marks.rotation.y = wet && index >= 3 ? Math.PI / 2 : 0;
-    diamond.rotation.y = 2 * now;
-    const status =
-      spec.title +
-      "   " +
-      (index + 1) +
-      "/" +
-      spec.route.length +
-      "   ·   " +
-      remaining.toFixed(1) +
-      " s";
-    if (timeline.textContent !== status) timeline.textContent = status;
-    bearing(
-      x,
-      z,
-      (desc || "Step into the light") +
-        (dy > 1.3 ? " ↓" : dy < -1.3 ? " ↑" : ""),
-    );
-  }
   function tick(time, dt) {
     const show = !!isVisible();
     if (show !== active) {
@@ -521,7 +303,7 @@ export function journal({
       marker.copy(p.position);
       marker.y += p.sprite.position.y;
       const range = marker.distanceTo(camera.position);
-      p.sprite.visible = dist < 62 && dist > 1.55 && range > 2.1 && !challenge;
+      p.sprite.visible = dist < 62 && dist > 1.55 && range > 2.1;
       if (!p.sprite.visible) continue;
       p.sprite.position.y =
         (plan.area.swim ? 2.35 : 1.85) +
@@ -532,8 +314,7 @@ export function journal({
       );
       p.sprite.scale.setScalar(size);
     }
-    if (challenge) race(time);
-    else if (goal) {
+    if (goal) {
       const d = routeTo(goal);
       if (d) bearing(d.x, d.z, d.label);
     }
@@ -544,7 +325,6 @@ export function journal({
     toggle,
     tick,
     stop,
-    complete,
     get spot() {
       return here;
     },
@@ -553,9 +333,6 @@ export function journal({
     },
     get open() {
       return book.open;
-    },
-    get data() {
-      return data;
     },
   };
 }

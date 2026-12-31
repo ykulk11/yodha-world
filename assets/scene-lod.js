@@ -87,6 +87,9 @@ const portRanges = {
 };
 
 function winterRange(name) {
+  if (name === "lamps") return 138;
+  if (name === "tent poles") return 200;
+  if (/^(market huts|cabins|workshop)/.test(name)) return 245;
   if (/^(people |by the fire |log seats|benches|ties|parked sleds)/.test(name))
     return 105;
   if (
@@ -105,7 +108,7 @@ function winterRange(name) {
 }
 
 // Invoke after the island simulations have updated visibility and before draw.
-export function createSceneLOD({ mainland, winter, car }) {
+export function createSceneLOD({ mainland, winter, car, slots = [], quality }) {
   const limits = [];
   const trees = [];
   const details = [];
@@ -114,6 +117,25 @@ export function createSceneLOD({ mainland, winter, car }) {
   const town = mainland?.group;
   const island = winter?.group;
   const vehicle = car?.group;
+  const light = quality === "low";
+  const ornaments = [];
+
+  // Model bounds include large towers and tiny decorations. Limit the
+  // latter by their own size, keeping the silhouettes and all the building
+  // lights. Layer 0 is the camera layer. Leave model visibility, collision
+  // proxies, picking and animated groups entirely under their owners.
+  for (const { building } of slots) {
+    building.group.updateWorldMatrix(true, true);
+    building.group.traverse((mesh) => {
+      if (!mesh.isMesh || mesh.layers.mask !== 1 || !mesh.visible) return;
+      const source = mesh.isInstancedMesh ? mesh : mesh.geometry;
+      if (!source.boundingSphere) source.computeBoundingSphere();
+      const { center, radius } = source.boundingSphere.clone().applyMatrix4(mesh.matrixWorld);
+      if (radius > 12 || !Number.isFinite(radius)) return;
+      const range = (light ? 56 : 82) + radius * (light ? 23 : 32);
+      ornaments.push({mesh, center, range});
+    });
+  }
 
   town?.traverse((mesh) => {
     if (!mesh.isMesh) return;
@@ -134,6 +156,12 @@ export function createSceneLOD({ mainland, winter, car }) {
 
   island?.traverse((mesh) => {
     if (!mesh.isMesh) return;
+    // A few merged batches cover an entire market square. These
+    // are only useful on this island or from nearby water.
+    if (/^(props )/.test(mesh.name))
+      addDistanceLimit(limits, mesh, 255);
+    if (/ grounds$/.test(mesh.parent.name))
+      addDistanceLimit(limits, mesh, 230);
     // These rides rewrite their instance matrices each tick. Their initial
     // bounds are placeholders. Smoke and fire are positioned in the shader.
     if (/^(gondolas|carousel deer|skaters |chairs|smoke|fires)/.test(mesh.name))
@@ -180,6 +208,11 @@ export function createSceneLOD({ mainland, winter, car }) {
     if (!lastIsland || lastIsland.distanceToSquared(pos) > 3 ** 2) {
       lastIsland ??= pos.clone();
       lastIsland.copy(pos);
+      for (const {mesh, center, range} of ornaments) {
+        // Hysteresis prevents toggling back and forth on a swaying boat.
+        const limit = range + (mesh.layers.mask ? 8 : 0);
+        mesh.layers.mask = +(center.distanceToSquared(pos) < limit * limit);
+      }
       for (const refresh of details) refresh(pos);
       const outsideSquare = pos.lengthSq() > (distantTree ? 82 : 94) ** 2;
       if (outsideSquare !== distantTree) {

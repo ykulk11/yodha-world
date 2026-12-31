@@ -1,4 +1,6 @@
+import { nearbyLinks } from "./landmarks.js";
 import { islandScenes } from "./scenes.js";
+import { readingView } from "./reader.js";
 const el = (id) => document.getElementById(id);
 const coast = el("coast");
 const guide = el("guide");
@@ -18,20 +20,36 @@ let timer = setInterval(tick, 10000);
 el("directory").append(
   ...Array.from(el("shortcuts").children, (item) => item.cloneNode(true)),
 );
+let currentIsland = "home", canFly = true;
+export function openGuide(section = "islands") {
+  const portfolio = failed || section === "portfolio";
+  const place = coast.inert ? currentIsland : scene.id;
+  const name = place === "home" ? "Winter Harbour" :
+    guide.querySelector(`.routes button[data-route="${place}"] span`).firstChild.textContent;
+  el("guide-title").textContent =
+    portfolio ? "Portfolio" : section === "winter" ? "Harbour office" : "Island guide";
+  guide.classList.toggle("portfolio", portfolio);
+  if (portfolio) guide.querySelector(".nearby").before(el("directory"));
+  else guide.querySelector(".credits").before(el("directory"));
+  el("nearby-name").textContent = name;
+  const links = nearbyLinks(place);
+  if (place === "home") links.push(["lake","Frozen lake"], ["fair","Fairground"]);
+  el("nearby-routes").replaceChildren(...links.map(([id, name])=>{
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.route = id;
+    button.textContent = name;
+    return button;
+  }));
+  const flight = el("guide-flight");
+  flight.hidden = coast.inert && !canFly;
+  flight.onclick = () => go(place, true);
+  cancelPending();
+  guide.showModal();
+  guide.scrollTop = 0;
+}
 document.querySelectorAll(".guide-link,#contents").forEach((button) => {
-  button.addEventListener("click", () => {
-    const portfolio = button.id === "contents";
-    el("guide-title").textContent = portfolio ? "Portfolio" : "Island guide";
-    guide.classList.toggle("portfolio", portfolio);
-    if (portfolio) guide.querySelector(".routes").before(el("directory"));
-    else guide.querySelector(".credits").before(el("directory"));
-    if (pending && !failed) {
-      pending = null;
-      message.textContent = "";
-    }
-    guide.showModal();
-    guide.scrollTop = 0;
-  });
+  button.addEventListener("click", () => openGuide(button.id === "contents" ? "portfolio" : "islands"));
 });
 guide.querySelector(".dismiss").onclick = () => guide.close();
 guide.addEventListener("click", (e) => {
@@ -41,23 +59,29 @@ guide.addEventListener("click", (e) => {
 
 // An input may arrive before the scene finishes compiling. Keep the most
 // recent route and leave the guide usable throughout the first load.
-let game,
+let world,
   pending,
   failed,
   last = 0;
 const message = document.querySelector(".waiting");
-const scene = islandScenes(() => {
-  if (pending && !failed) {
-    pending = null;
-    message.textContent = "";
-  }
+function cancelPending(){
+  pending = null;
+  if(!failed) message.textContent="";
+}
+const scene = islandScenes(cancelPending);
+const reader = readingView({
+  onOpen(){
+    cancelPending();
+    guide.close();
+  },
+  visit: go,
 });
 el("whale").onclick = () => go(scene.id, true);
 function go(to, ride = false) {
   guide.close();
-  if (failed) return;
+  if (failed) return reader.open(to);
   scene.cancel();
-  if (!game) {
+  if (!world) {
     pending = { to, ride };
     message.textContent = "Preparing the world… " + (last ? last + "%" : "");
     return;
@@ -66,16 +90,17 @@ function go(to, ride = false) {
     coverAnimation?.cancel();
     clearInterval(timer);
     coast.inert = true;
-    message.textContent = "";
-    game.start(to, ride);
-  } else game.travel(to);
+    pending = null;
+    message.textContent = ride ? "Preparing your flight…" : "Opening the view…";
+    world.start(to, ride);
+  } else world.travel(to, ride);
 }
-document
-  .querySelectorAll("[data-route]")
-  .forEach(
-    (b) =>
-      (b.onclick = () => go(b.matches(".depart") ? scene.id : b.dataset.route)),
-  );
+for (const parent of [coast,guide]) {
+  parent.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-route]");
+    if (button) go(button.matches(".depart") ? scene.id : button.dataset.route);
+  });
+}
 const listen = el("listen");
 const sound = el("sound");
 let audio;
@@ -92,6 +117,17 @@ listen.onclick = () => {
 window.addEventListener(
   "keydown",
   (event) => {
+    if (el("postcard").open) {
+      if (event.key.toLowerCase()==="p" && !event.repeat && !event.metaKey && !event.ctrlKey &&
+          event.target!==el("card-caption"))
+        el("postcard").close();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (el("reader").open) {
+      event.stopImmediatePropagation();
+      return;
+    }
     if (guide.open) {
       if (event.key === "Escape") guide.close();
       else if (!event.metaKey && !event.ctrlKey && /^[789]$/.test(event.key))
@@ -141,6 +177,7 @@ export function present() {
       if (e.target === coast && e.propertyName === "opacity") hide();
     }
     coast.addEventListener("transitionend", end);
+    message.textContent = "";
     document.body.classList.remove("harbour");
     el("c").focus({ preventScroll: true });
     if (reduced.matches) hide();
@@ -168,8 +205,11 @@ export function title() {
 export function connectAudio(engine) {
   audio = engine;
 }
-export function ready(world) {
-  game = world;
+export function requested() {
+  return !!pending;
+}
+export function ready(engine) {
+  world = engine;
   if (pending) go(pending.to, pending.ride);
 }
 export function loading(fraction) {
@@ -178,12 +218,15 @@ export function loading(fraction) {
 }
 export function showError(text) {
   failed = true;
-  if (coast.inert) return;
+  pending = null;
+  if (coast.inert) title();
+  coast.querySelector(".guide-link").textContent = "Portfolio";
   message.textContent =
-    text || "Turn on WebGL 2 in your browser to enter the 3D world.";
-  message.style.maxWidth = "340px";
+    text || "The 3D world needs WebGL 2. You can still read all five sections here.";
 }
 export function hud(state, hasGuide) {
+  currentIsland = ["baratie","blue","heavens"].includes(state.dockedAt) ? state.dockedAt : "home";
+  canFly = state.mode === "walk" && !state.riding && !state.driving && state.dockedAt !== "copley";
   document.body.classList.toggle(
     "travelling",
     hasGuide &&

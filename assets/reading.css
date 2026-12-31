@@ -1,0 +1,350 @@
+.invitation {
+  display: flex;
+  align-items: end;
+  gap: clamp(18px, 2.1vw, 38px);
+}
+#coast #read {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-weight: 400;
+  text-shadow: 0 1px 5px #000b25;
+  height: 3.45em;
+  font-size: clamp(16px, 1.18vw, 22px);
+  white-space: nowrap;
+}
+#coast #read > span {
+  background: linear-gradient(currentColor, currentColor) 0 100%/0% 1px
+    no-repeat;
+  transition: background-size 0.24s;
+  line-height: 1.65;
+}
+#coast #read:hover > span {
+  background-size: 100% 1px;
+}
+#coast #read svg {
+  width: 1.32em;
+  filter: drop-shadow(0 1px 3px #0009);
+}
+@media (max-width: 900px) {
+  #read span span {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #coast #read {
+    height: 3.2em;
+    font-size: 15px;
+  }
+}
+@media (max-width: 480px) {
+  #coast #read {
+    background: #0a183c91;
+    border: 1px solid #fff6e67d;
+    padding: 0 14px;
+    gap: 7px;
+    border-radius: 50px;
+    backdrop-filter: blur(8px);
+  }
+  .invitation {
+    gap: 10px;
+  }
+  #coast .depart {
+    padding: 0 18px;
+    gap: 13px;
+  }
+}
+@media (max-width: 370px) {
+  #coast .depart {
+    font-size: 14px;
+    height: 44px;
+    padding: 0 14px;
+    gap: 12px;
+  }
+  #coast .depart svg {
+    width: 24px;
+  }
+  #coast #read {
+    height: 44px;
+    width: 44px;
+    justify-content: center;
+  }
+  #coast #read > span {
+    display: none;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #coast #read {
+    font-size: 14px;
+    height: 3em;
+  }
+}
+.waiting:not(:empty) {
+  width: max-content;
+  max-width: min(82vw, 356px);
+  border-radius: 10px;
+  background: #071a38e6;
+  margin-top: 12px;
+  padding: 9px 14px;
+  line-height: 1.45;
+  z-index: 1;
+}
+#reader {
+  padding: 0;
+  border: none;
+  border-radius: 19px;
+  width: min(928px, 93vw);
+  height: min(732px, 88dvh);
+  color: var(--paper);
+  background: #0b203d;
+  --pad: clamp(24px, 3.7vw, 56px);
+  overflow: hidden;
+  font:
+    400 17px/1.55 Outfit,
+    sans-serif;
+  box-shadow: 0 14px 85px #010e2080;
+}
+#reader[open] {
+  display: flex;
+  flex-direction: column;
+}
+#reader::backdrop {
+  background: #020d22a1;
+  backdrop-filter: blur(7px);
+}
+#reader svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 24px;
+  height: 24px;
+}
+#reader button {
+  padding: 0;
+  background: none;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+#reader a:focus-visible,
+#reader button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+#reader .reader-head {
+  padding: 16px 23px 16px 32px;
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  border-bottom: 1px solid #fff4e426;
+}
+.reader-head img {
+  width: 46px;
+}
+.reader-head span {
+  font:
+    400 27px/1 Instrument,
+    serif;
+}
+#reader-close {
+  margin-left: auto;
+  width: 44px;
+  justify-content: center;
+}
+.reader-body {
+  display: grid;
+  grid-template-columns: 228px 1fr;
+  flex: 1;
+  min-height: 0;
+}
+#chapters {
+  overflow-y: auto;
+  padding: 36px 22px 28px 32px;
+  scrollbar-width: thin;
+}
+#chapters a {
+  display: block;
+  font-size: 16px;
+  min-height: 46px;
+  padding: 11px 0;
+  text-decoration: none;
+  color: #c8d7ef;
+}
+#chapters a[aria-current] {
+  color: #ffc698;
+}
+#chapters a[aria-current]::after {
+  content: "✦";
+  margin-left: 9px;
+  font-size: 0.8em;
+}
+#reader :is(#chapters a, #reader-close):hover {
+  color: #ffb884;
+}
+#chapter-select {
+  display: none;
+}
+#chapter {
+  background: #fff8e9;
+  color: #102343;
+  padding: var(--pad);
+  overscroll-behavior: contain;
+  overflow-y: auto;
+  scrollbar-color: #d7bb94 transparent;
+  outline-offset: -4px;
+}
+#chapter header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 15px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #233f642f;
+  padding-bottom: 23px;
+}
+#chapter-title {
+  font:
+    400 clamp(45px, 4.9vw, 66px) / 1.04 Instrument,
+    serif;
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+#chapter #visit {
+  font-size: 15px;
+  color: #23556a;
+}
+#chapter #visit svg {
+  width: 26px;
+}
+#chapter section {
+  margin-top: 28px;
+}
+#chapter h3 {
+  font:
+    italic 400 31px/1.1 Instrument,
+    serif;
+  margin: 0 0 10px;
+}
+#chapter p {
+  margin: 0;
+  white-space: pre-line;
+  color: #30425c;
+}
+#chapter ul {
+  padding: 0 0 0 18px;
+  font-size: 16px;
+  color: #38566a;
+  margin: 12px 0;
+}
+#chapter li {
+  margin: 6px 0;
+}
+#chapter li::marker {
+  color: #b16b37;
+}
+#chapter a {
+  text-underline-offset: 4px;
+  color: #145565;
+}
+#chapter #next-chapter {
+  border-top: 1px solid #0b203d38;
+  margin-top: 36px;
+  padding-top: 18px;
+  width: 100%;
+  justify-content: flex-end;
+  font-size: 18px;
+}
+#chapter :is(a, button, #visit):hover {
+  color: #a44113;
+}
+@media (max-width: 760px), (max-height: 520px) {
+  #reader {
+    width: 100vw;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100%;
+    border-radius: 0;
+    --pad: 24px;
+    font-size: 16px;
+  }
+  #reader .reader-head {
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px 20px;
+  }
+  .reader-head img {
+    width: 39px;
+  }
+  .reader-body {
+    display: flex;
+    flex-direction: column;
+  }
+  #chapters {
+    display: none;
+  }
+  #chapter-select {
+    display: block;
+    align-self: flex-start;
+    margin: 4px 18px 12px;
+    min-height: 38px;
+    padding: 0 5px;
+    border: none;
+    background-color: #0b203d;
+    color: #ffce9d;
+    font: inherit;
+  }
+  #chapter {
+    flex: 1;
+    min-height: 0;
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+  #chapter header {
+    padding-bottom: 15px;
+  }
+  #chapter-title {
+    font-size: 42px;
+  }
+}
+@media (max-height: 520px) {
+  #reader .reader-head {
+    padding: 3px 10px 3px 18px;
+  }
+  #reader-brand {
+    display: none;
+  }
+  #chapter-select {
+    position: absolute;
+    top: 2px;
+    left: 63px;
+  }
+}
+.no-webgl #coast :is(.depart, #whale, #landmarks),
+.no-webgl #guide :is(.nearby, .return-routes, .routes, .return-routes + p),
+.no-webgl #chapter #visit {
+  display: none;
+}
+.no-webgl #coast #read {
+  margin-top: clamp(20px, 4vh, 48px);
+  background: var(--paper);
+  color: var(--night);
+  border-radius: 44px;
+  text-shadow: none;
+  padding: 0 24px;
+  width: auto;
+}
+.no-webgl #coast #read svg {
+  filter: none;
+}
+.no-webgl #coast #read span,
+.no-webgl #guide #directory {
+  display: block;
+}
+.no-webgl #coast #read span span {
+  display: inline;
+}
+.no-webgl #directory button {
+  width: 100%;
+  min-height: 46px;
+}

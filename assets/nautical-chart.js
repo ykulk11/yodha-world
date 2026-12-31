@@ -3,7 +3,7 @@
 const ink = "#061d34",
   ivory = "#fff0cd",
   pi = Math.PI;
-const colors = { door: "#72e9fa", find: "#ffda85", run: "#ffb69a" };
+const colors = { door: "#72e9fa", find: "#ffda85" };
 const names = {
   "blue/ground": [
     [0, 0, "Dive club"],
