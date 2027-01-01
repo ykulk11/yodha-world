@@ -1,8 +1,12 @@
 # Yodha Kulkarni
 
-**[Open the live website in Chrome](https://ykulk11.github.io/yodha-world/)** · [Download the complete Mac ZIP](https://github.com/ykulk11/yodha-world/raw/refs/heads/main/Yodha-World-Expedition.zip)
+## [🚀 Launch the new space version](https://ykulk11.github.io/yodha-world/?v=adaf313)
+
+<https://ykulk11.github.io/yodha-world/?v=adaf313>
 
 Pick an island and press **Launch**. The rocket dives through the clouds, skims the water and unfolds into a sailing ship. To go straight to the writing, choose **Read portfolio**.
+
+[Download the complete Mac ZIP](https://github.com/ykulk11/yodha-world/raw/refs/heads/main/Yodha-World-Expedition.zip)
 
 [About](https://ykulk11.github.io/yodha-world/#read/about) · [Experience](https://ykulk11.github.io/yodha-world/#read/experience) · [Writing & projects](https://ykulk11.github.io/yodha-world/#read/writing) · [Music](https://ykulk11.github.io/yodha-world/#read/music) · [Sport & design](https://ykulk11.github.io/yodha-world/#read/sport)
 
