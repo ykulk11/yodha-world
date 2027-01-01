@@ -1,8 +1,20 @@
 # Artwork and references
 
-The four landing illustrations were generated with ImageGen for this site. The same original traveller appears in each one.
+## From orbit
 
-- [Winter Harbour](assets/img/winter.png) looks over the snow-covered town beneath the aurora.
+The [orbital backdrop](assets/img/orbit.webp) is an original ImageGen painting for the site. The brief called for a blue planet at sunrise, a crescent moon and an archipelago catching the light along the curved horizon. The bright points that select destinations are interactive controls.
+
+[Peregrine](assets/peregrine.js) is a Three.js model built for this world. The [loading still](assets/img/peregrine.webp) is a render of that model. Its cockpit, pontoons and solar sails move independently as the ship switches from flight to sailing. The [atmosphere](assets/passage.js), [water landing](assets/launch.js) and [engine sounds](assets/peregrine-audio.js) run in the browser.
+
+The winter waterfront, swimming koi, paper crane, sky rail and the skyline below the Sky Deck are original geometry and lighting. The five moons above the [observatory](assets/orrery.js) correspond to the five portfolio rooms. The [fairground](assets/future-fair.js), [snow sports](assets/snow-sports.js), [nine residents](assets/residents.js) and [marine life](assets/ocean-life.js) use original models and movement built for this site.
+
+[Heavens Arena](assets/arena-scale.js) follows the [991-metre, 251-storey dimensions described by DIGLE](https://movie.digle.tokyo/vj/sch/anime/87357/3). The ground arena, 200th-floor training hall and 251st-floor Sky Deck are walkable. An exterior observation lift connects them. The restaurant and diving campus are original, human-scale interpretations.
+
+## Shore view
+
+The four shore illustrations were generated with ImageGen for this site. The same original traveller appears in each one.
+
+- [Winter Harbour](assets/img/winter.png) looks over a neon waterfront and a floating planet beneath the aurora.
 - [Baratie](assets/img/baratie.png) shows the floating restaurant at sunset.
 - [Grand Blue](assets/img/blue.png) looks down on a dive shop in a sheltered bay.
 - [Heavens Arena](assets/img/heavens.png) places the tower above a moonlit city.
