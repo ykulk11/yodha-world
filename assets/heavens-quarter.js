@@ -1,5 +1,6 @@
 // Two open storeys and the lantern district share the tower's local axes.
 // Facing the arena from the dock, the market is west and the lift is east.
+import { dojoFloor, skyDeck } from "./arena-scale.js";
 const { PI, cos, sin } = Math;
 const tau = PI * 2,
   sides = [-1, 1];
@@ -41,7 +42,8 @@ function frame(k, x, z, yaw = 0) {
 function lift(k, x, z, yaw, title, color) {
   const f = frame(k, x, z, yaw);
   const arrow = title.startsWith("▲") ? -0.52 : 0.52;
-  f.wall(0, 0, 4.36, 1.12);
+  // Include the sliding panels, which stand proud of the lift housing.
+  f.wall(0, 0.14, 4.36, 1.4);
   f.box(0, 2.12, 0, 4.36, 4.26, 1.12, black);
   f.box(0, 2.05, 0.58, 3.92, 4.1, 0.12, brass);
   f.box(0, 1.59, 0.68, 3.21, 3.18, 0.12, black);
@@ -572,10 +574,12 @@ function trainingHall(k) {
   k.sign("SKY  DECK   ↑", 0, 5.53, -9.85, 7.54, 1.14, pale, lacquer);
   for (const s of sides)
     k.rod([s * 3.47, 7, -9.85], [s * 3.47, 6.02, -9.85], 0.039, black);
-  lift(k, 0, -13.19, 0, "▲    SKY DECK", cyan);
+  lift(k, 0, -13.19, 0, "▲  SKY DECK  251", cyan);
   lift(k, 0, 13.19, PI, "▼    ARENA", pale);
-  k.link(0, -11.26, "Ride to the sky deck", "roof", 0, 8.86, -PI / 2);
-  k.link(0, 11.26, "Return to the arena", "ground", 11.75, 0, -PI / 2);
+  // Open beside the mast, looking out across the bay and the telescope.
+  // The painted map uses this same landing, including its camera heading.
+  k.link(0, -11.26, "Ride to the Sky Deck · 251F", "roof", -5.68, -8.21, PI + 0.33);
+  k.link(0, 11.26, "Return to the arena", "ground", 9.65, 0, -PI / 2);
 }
 
 export function skyShell(k) {
@@ -717,16 +721,71 @@ function observation(k) {
     -19,
     "After the last bout",
     "Cross the dojo to the sky lift. Follow the catwalk around the mast to the telescope.",
-    "The scope points past the arena lights to a tiny boat in the bay. A hundred floors below, the crew can see every match on the big screen.",
+    "After the crowd goes home, the watch crew waits for the whale to cross the rings. Turn east to find the lights of Winter Harbour.",
   );
-  lift(k, 0, 4.18, 0, "▼   DOJO", cyan);
-  k.link(0, 6.17, "Return to the dojo", "dojo", 0, -8.26, 0);
+  lift(k, 0, 4.18, 0, "▼  DOJO  200", cyan);
+  k.link(0, 6.17, "Return to the dojo", "dojo", 0, -hallLanding, 0);
 }
 
+// Leave room behind the player for the 4.5 m follow camera at either
+// end of the training hall. The door faces are at z = ±12.35 m.
+const hallLanding = 7.1;
+
+// Paired plum gardens frame the entrance. The two broad axes across the
+// podium remain clear for the street market, the ring and the east lift.
+function terrace(k) {
+  const cream=0xffe7a4;
+  for (const side of sides) {
+    for (const [x,z,scale] of [[14,57,1.31],[17,43,1.56],[31,43,1.2],[46,-25,1.19],[25,-50,1.41]]){
+      blossom(k,x*side,z,scale,side*1.36+x);
+    }
+    const x=24*side,z=53;
+    k.wall(x,z,9.04,9.04);
+    k.cyl(x,.27,z,5,5.12,.56,shade,24);
+    k.cyl(x,.61,z,5.21,5.19,.16,brass,24);
+    k.cyl(x,.735,z,4.91,5.04,.13,stone,24);
+    k.cyl(x,.809,z,4.62,4.62,.044,0x347585,24);
+    for(const r of [1.1,2.3,3.48])k.ring(x,.833,z,r,.036,0x95c7c1,0,PI/2);
+    for(const r of [2.7,3.93]){
+      for(let j=0;j<9;j++){
+        const a=j*tau/9+r, px=x+r*sin(a),pz=z+r*cos(a);
+        k.cyl(px,.849,pz,.42,.42,.039,0x347163,8);
+        if(j%2===0)k.ball(px,.925,pz,.18,.13,.18,saffron);
+      }
+    }
+    k.cyl(x,1.42,z,.84,1.49,1.23,shade,12);
+    k.cyl(x,2.09,z,1.22,1.27,.19,brass,12);
+    k.cyl(x,2.86,z,.88,.88,1.36,cream,12);
+    k.cyl(x,3.99,z,.1,1.56,1.01,shade,8);
+    k.ball(x,4.51,z,.21,.21,.21,brass);
+    for(let j=0;j<8;j++){
+      const a=j*PI/4;k.cyl(x+.89*sin(a),2.88,z+.89*cos(a),.063,.063,1.49,shade,6);
+    }
+  }
+  // The court paving and brass bands follow the curved waterfront.
+  for(const r of [40.5,42.1,68.1,69.45,72.27]) {
+    for(let i=0;i<120;i++){
+      const a=(i+.5)*tau/120;
+      if(Math.abs(sin(a))<.19&&cos(a)>0)continue;
+      if(sin(a)<-.36&&r*cos(a)>10&&r*cos(a)<38)continue;
+      k.box(r*sin(a),.008,r*cos(a),r*tau/120+.01,.014,r===68.1?1.44:.15,r===68.1?0x827576:brass,a);
+    }
+  }
+  for(let i=0;i<48;i++){
+    const a=(i+.5)*tau/48;
+    if((cos(a)>.96)||(sin(a)<-.78&&cos(a)>.114))continue;
+    const x=71.2*sin(a), z=71.2*cos(a);
+    k.wall(x,z,.71,.71);
+    k.cyl(x,.71,z,.32,.46,1.42,shade,8);
+    k.cyl(x,1.64,z,.26,.26,.54,cream,8);
+    k.cyl(x,2.04,z,.02,.53,.39,brass,8);
+  }
+}
 export function expand(k) {
+  terrace(k);
   market(k);
-  lift(k, 15.64, 0, -PI / 2, "▲   DOJO", cyan);
-  k.link(14.1, 0, "Take the lift to the dojo", "dojo", 0, 7.5, PI);
+  lift(k, 15.64, 0, -PI / 2, "▲  DOJO  200", cyan);
+  k.link(14.1, 0, "Ride to the dojo · 200F", "dojo", 0, hallLanding, PI);
   k.sign("DOJO LIFT   →", 0, 2.57, -11.71, 4.46, 0.65, cyan, black);
   for (let i = 0; i < 4; i++) {
     for (const s of sides)
@@ -749,6 +808,7 @@ export function expand(k) {
       black,
     );
   }
-  k.layer("dojo", "Training hall", 32.09, 6.46, trainingHall);
-  k.layer("roof", "Sky deck", 128.1, 18, observation);
+  k.link(43.2, 0, "Express to the Sky Deck · 251F", "roof", -5.68, -8.21, PI + .33, 3.12);
+  k.layer("dojo", "Training hall · 200F", dojoFloor, 6.46, trainingHall);
+  k.layer("roof", "Sky deck · 251F", skyDeck, 18, observation);
 }

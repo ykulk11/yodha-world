@@ -1,5 +1,6 @@
 // Heavens Arena, a seaside interpretation of the fighting tower.
 // Opposite ends of the local +Z axis are the entrance and the judges' table.
+import { aboveGround, arenaPodium, dojoFloor, skyDeck } from "./arena-scale.js";
 import { trainingShell, skyShell } from "./heavens-quarter.js";
 const { PI, sin, cos, tan } = Math;
 const step = PI / 8;
@@ -233,94 +234,15 @@ function rafters(k) {
   }
 }
 
-function tower(k) {
-  // Each setback ends in a cantilevered observation deck. Offset the
-  // satellite drums by a quarter-turn on successive tiers, so the silhouette
-  // changes as the player sails around the island.
-  const tiers = [
-    // base, roof, core radius, oversailing deck, glass
-    [11.2, 32, 13.6, 16.1, 0x276080],
-    // Leave the entire atrium at 32 m open to the city.
-    [39.7, 54, 11.2, 13.7, 0x367797],
-    [54, 75, 9.1, 11.5, 0x488aae],
-    [75, 95, 7.25, 9.5, 0x5595b6],
-    [95, 113, 5.65, 7.85, 0x5c9dbc],
-    [113, 128, 3.95, 6.23, 0x71abc7],
-  ];
-  function drum(y0, y1, base, roof, color) {
-    k.cyl(0, (y0 + y1) / 2, 0, roof, base, y1 - y0, color, 16, -step / 2);
-  }
-  tiers.forEach(([base, top, r, deck, glazing], t) => {
-    const height = top - base;
-    const h = height - 4.3;
-    const shellR = r * cos(step / 2);
-    drum(base, top - 4.1, r, r, glazing);
-    drum(top - 4.28, top - 2.56, r, deck, steel);
-    drum(top - 2.56, top - 2.12, deck, deck, ivory);
-    drum(top - 2.12, top - 0.76, deck - 0.23, deck - 0.23, glass);
-    drum(top - 0.76, top - 0.51, deck, deck, light);
-    drum(top - 0.51, top, deck, deck - 0.34, pearl);
-    for (let row = 1; row < 9; row++) {
-      const y = base + (row * h) / 9;
-      drum(y - 0.086, y + 0.086, r + 0.03, r + 0.03, row % 3 ? silver : pearl);
-    }
-    for (let i = 0; i < 16; i++) {
-      const b = bay(k, step * i);
-      const rib = i % 2 ? 0.11 * r : 0.2 * r;
-      b.box(0, base + h / 2, shellR + 0.1, rib, h + 0.2, 0.55, pearl);
-      if (i % 2 === 0) {
-        b.box(0, base + h / 2, shellR + 0.38, 0.36 * rib, h, 0.24, ivory);
-        b.box(
-          0,
-          top - 1.45,
-          deck * cos(step / 2) - 0.23,
-          0.25,
-          1.37,
-          0.36,
-          ice,
-        );
-      }
-    }
-    for (const side of [-1, 1]) {
-      const b = bay(k, (t % 2 ? 0 : PI / 2) + (side < 0 ? PI : 0));
-      const [x, , z] = b.point(0, 0, r * 0.93);
-      const wing = r * 0.29;
-      k.cyl(x, base + h * 0.36, z, wing, wing, h * 0.72, pearl, 12);
-      k.cyl(x, base + h * 0.72, z, wing * 1.16, wing, 1.05, silver, 12);
-      k.cyl(
-        x,
-        base + h * 0.72 + 0.98,
-        z,
-        wing * 1.13,
-        wing * 1.13,
-        1,
-        glass,
-        12,
-      );
-      k.cyl(x, base + h * 0.72 + 1.75, z, wing, wing * 1.18, 0.64, ivory, 12);
-      b.box(0, base + h * 0.36, r * 1.21, wing * 0.62, h * 0.69, 0.31, glazing);
-    }
-  });
-  // Upper tournament hall and a slender mast in three setbacks.
-  drum(128, 131, 3.73, 3.47, steel);
-  drum(131, 133.4, 3.5, 5.11, ivory);
-  drum(133.4, 135.3, 5.11, 5.11, glass);
-  drum(135.3, 135.8, 5.31, 5.31, gold);
-  drum(135.8, 139.3, 5.31, 1.76, pearl);
-  drum(139.3, 143, 1.76, 0.72, silver);
-  drum(143, 149.8, 0.48, 0.16, ivory);
-  k.ball(0, 149.8, 0, 0.28, 0.28, 0.28, red);
-}
-
 export function build(k) {
   competitionFloor(k);
   shell(k);
   gate(k);
   arenaDirectory(k);
   rafters(k);
-  tower(k);
-  trainingShell(k);
-  skyShell(k);
+  arenaPodium(k);
+  trainingShell(aboveGround(k, dojoFloor - 32.09));
+  skyShell(aboveGround(k, skyDeck - 128.1));
 }
 
 export { expand } from "./heavens-quarter.js";

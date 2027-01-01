@@ -1,0 +1,90 @@
+#sport-strip, #sport-keys {
+  -webkit-user-select: none;
+  user-select: none;
+}
+#sport-strip:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  position: absolute;
+  top: max(24px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #04142cdb;
+  border: 1px solid #a5f8ff4d;
+  border-radius: 27px;
+  color: #effaff;
+  font: 400 14px/1.25 Outfit, sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 4px 4px 18px;
+  z-index: 6;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#sport-strip b {
+  font-size: 18px;
+  color: #a1faff;
+  font-weight: 500;
+}
+#sport-strip .sport-readout {
+  padding-left: 15px;
+  border-left: 1px solid #a9eaff42;
+}
+#sport-action {
+  font: inherit;
+  pointer-events: auto;
+  border: 1px solid #b6fdff56;
+  background: #abf6ff;
+  color: #091c31;
+  cursor: pointer;
+  border-radius: 22px;
+  min-width: 76px;
+  height: 37px;
+  touch-action: manipulation;
+}
+#sport-action:focus-visible { outline: 2px solid white; outline-offset: 2px }
+#sport-action:hover { background: #efffff }
+@media (max-width: 1090px) {
+  #sport-strip:not([hidden]) { top: calc(74px + env(safe-area-inset-top)); }
+}
+@media (pointer: coarse) {
+  #sport-action { height: 44px }
+}
+@media (max-height: 530px) {
+  #sport-strip:not([hidden]) { top: calc(55px + env(safe-area-inset-top)); gap: 9px; }
+  #sport-strip .sport-readout {padding-left: 9px}
+}
+#sport-strip b {display: inline-block; min-width: 3ch; text-align: right}
+#sport-strip .sport-readout {min-width: 92px; text-align: center}
+#sport-keys { display:none }
+#sport-strip:not([hidden]) + #sport-keys {
+  display:block;
+  position:absolute;
+  bottom:max(19px, calc(env(safe-area-inset-bottom) + 12px));
+  left:50%;
+  width:max-content;
+  max-width:94vw;
+  transform:translateX(-50%);
+  font:400 14px/1.4 Outfit, sans-serif;
+  text-align:center;
+  border:1px solid #a5f8ff3b;
+  border-radius:20px;
+  color:#effaff;
+  background:#06182dd9;
+  padding:9px 18px;
+  pointer-events:none;
+  z-index:6;
+}
+body:has(#sport-strip:not([hidden])) :is(#nav,#explore-hint) { display:none }
+body:has(#sport-strip:not([hidden])) #prompt {
+  bottom:max(68px, calc(env(safe-area-inset-bottom) + 55px));
+  padding:8px 14px;
+}
+@media (pointer:coarse) {
+  #sport-strip:not([hidden]) + #sport-keys {padding:9px 12px; font-size:13px}
+  body:has(#sport-strip:not([hidden])) #prompt {font-size:13px}
+}
+@media (max-height: 499px) {
+  #sport-strip:not([hidden]) + #sport-keys {bottom:4px; padding:6px 14px; font-size:12px}
+  body:has(#sport-strip:not([hidden])) #prompt { bottom:43px }
+}

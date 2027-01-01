@@ -663,6 +663,17 @@ export function createTraveller(T, shadowMap) {
     0.163,
   );
 
+  const blades = [];
+  const edge = new T.MeshBasicMaterial({ color: 0x64f5ff, toneMapped: false });
+  edge.color.multiplyScalar(2.4);
+  for (const { shin } of bones) {
+    const blade = joint(shin, "Skate blade", 0, -.484);
+    addPart(blade, new T.BoxGeometry(.048,.071,.179), steel, 0, -.028, .031);
+    addPart(blade, new T.BoxGeometry(.026,.026,.365), edge, 0, -.057, .043);
+    addPart(blade, new T.BoxGeometry(.11,.047,.023), edge, 0, .041, -.072);
+    blades.push(blade);
+  }
+
   // Use the same gait phase, joint angles and interpolation constants as
   // the original controller, including the airborne and seated poses.
   let phase = 0,
@@ -680,6 +691,14 @@ export function createTraveller(T, shadowMap) {
       height = 0,
       sit = 0,
       swim = false,
+      skating = false,
+      sled = false,
+      stroke = 0,
+      lean: turn = 0,
+      spin = 0,
+      push = 0,
+      slope = 0,
+      brake = 0,
     } = {},
   ) {
     time += dt;
@@ -732,6 +751,56 @@ export function createTraveller(T, shadowMap) {
     for (const fin of fins) fin.visible = swim;
     hips.rotation.x = 0;
     head.rotation.y = 0;
+    body.rotation.set(0, spin, 0);
+    body.position.x = body.position.z = 0;
+    hips.rotation.z = 0;
+    for (const b of blades) b.visible = skating;
+    for (const { thigh } of bones) {
+      thigh.rotation.z = 0;
+      thigh.rotation.y = 0;
+    }
+    if (skating) {
+      // One edge bears weight while the opposite leg pushes out and
+      // recovers. Keep the glide stable after releasing the controls.
+      const swing = sin(stroke) * push;
+      const crouch = .21 * pace + .23 * brake;
+      const jump = min(1, height * 4);
+      body.position.y = .062 - .077 * pace - .062 * brake;
+      body.position.x = .084 * swing;
+      body.rotation.z = .23 * turn - .074 * swing;
+      hips.rotation.y = .18 * swing;
+      torso.rotation.x = .113 + crouch;
+      torso.rotation.y = -.28 * swing;
+      head.rotation.x = -.7 * torso.rotation.x;
+      head.rotation.y = -.45 * turn;
+      for (const { side, thigh, shin, arm, fore } of bones) {
+        const reach = max(0, side * swing);
+        thigh.rotation.x = -.035 - crouch - .15 * pace + .54 * reach - .37 * jump;
+        thigh.rotation.z = side * (.046 + .52 * reach + .13 * brake);
+        thigh.rotation.y = side * (.49 * reach + .34 * brake);
+        shin.rotation.x = .073 + crouch * .98 + .33 * reach + .23 * jump;
+        arm.rotation.z = side * (.35 + pace * .52 + .32 * Math.abs(turn) + .25 * jump);
+        arm.rotation.x = -.22 - .53 * swing * side;
+        fore.rotation.x = -.26 - .36 * max(0, side * swing);
+      }
+    } else if (sled) {
+      // Pivot around the seat rather than the player's boot soles.
+      body.position.set(0,-.5,0);
+      hips.rotation.x = slope;
+      hips.rotation.z = .34 * turn;
+      hips.rotation.y = 0;
+      torso.rotation.x = .092 - .65 * slope - .21 * brake;
+      torso.rotation.y = -.14 * turn;
+      head.rotation.x = .055;
+      head.rotation.y = -.318 * turn;
+      for (const { side, thigh, shin, arm, fore } of bones) {
+        thigh.rotation.x = -1.69;
+        shin.rotation.x = .87 + .15 * brake;
+        arm.rotation.x = .17 - .25 * turn * side;
+        arm.rotation.z = side * .12;
+        fore.rotation.x = -1.96;
+      }
+    }
     if (swim) {
       const kick = time * (speed > 1 ? 5.5 : 2.8);
       body.position.y = 0.07 + 0.058 * sin(time * 2.05);
@@ -749,7 +818,7 @@ export function createTraveller(T, shadowMap) {
       }
     }
     const size = 1 / (1 + height * 0.35);
-    shadow.visible = !swim && seat < 0.5;
+    shadow.visible = !swim && !sled && seat < 0.5;
     shadow.scale.setScalar(size);
     shadow.material.opacity = size;
     shadow.position.y = 0.02 - height;

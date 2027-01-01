@@ -1,5 +1,6 @@
-// East Blue • timber dining ship. The figurehead, rig, galley and dining
-// room are original geometry. Local coordinates put the quay at positive Z.
+// A floating dining hall between a fish prow and a gilded fan stern.
+// All decks use metres. The open guest entrances face the quay at +Z.
+import { salon, promenade, music, rig, canvasSails } from "./baratie-salon.js";
 const { PI, sin, cos, sqrt } = Math;
 const sides = [-1, 1],
   tau = PI * 2;
@@ -60,40 +61,55 @@ function planking(k) {
     0xba7946,
     0xc5874e,
   ];
-  // Bow to stern deck planks. A narrower band of paint marks the waterline.
-  for (let i = 0; i < 56; i++) {
-    const z = ((i + 0.5) / 56 - 0.5) * 26;
-    const w = 35 * sqrt(1 - (z / 13) ** 2);
-    k.box(0, -0.09, z, w, 0.18, 26 / 56 - 0.009, planks[i % planks.length]);
-    k.box(0, -0.54, z, w - 0.12, 0.77, 26 / 56 + 0.001, enamel);
-    k.box(0, -0.43, z, w + 0.02, 0.104, 26 / 56, brass);
-    k.box(0, -1.47, z, w - 0.39, 1.15, 26 / 56, wine);
+  // A broad fourth-order hull lets the flowered tables, doors, ladder and
+  // bar keep their original human scale. The bow carries an entire salon.
+  const cx = -7,
+    cz = -3,
+    rx = 30.6,
+    rz = 16;
+  const span = (t) => rx * Math.max(0, 1 - t ** 4) ** 0.25;
+  const rows = 76,
+    plank = (2 * rz) / rows;
+  for (let i = 0; i < rows; i++) {
+    const t = (2 * (i + 0.5)) / rows - 1;
+    const z = cz + rz * t,
+      w = 2 * span(t);
+    k.box(cx, -0.09, z, w, 0.18, plank - 0.008, planks[i % planks.length]);
+    k.box(cx, -0.54, z, w - 0.12, 0.77, plank + 0.001, enamel);
+    k.box(cx, -0.43, z, w + 0.02, 0.104, plank, brass);
+    k.box(cx, -1.47, z, w - 0.39, 1.15, plank, wine);
   }
-  // Nested floor rectangles deliberately overlap across the full centre.
-  for (let j = 1; j <= 11; ++j) {
-    const a = (j * PI) / 24;
-    k.floor(0, 0, 33.6 * cos(a), 24.8 * sin(a));
+  // Nested rectangles stay inside the coaming, with one clear passage
+  // across the entire atrium and back out to the ladder on the afterdeck.
+  for (let i = 1; i <= 14; i++) {
+    const t = Math.sin(((Math.PI / 2) * i) / 14) * 0.97;
+    k.floor(cx, cz, 2 * (span(t) - 0.49), (rz - 0.17) * 2 * t);
   }
-  const rail = (a) => [16.96 * sin(a), 1, 12.64 * cos(a)];
-  // The rolled edge ties the ends of the individual planks together.
-  for (let i = 0; i < 48; i++) {
-    const rim = (n) => [
-      17.45 * sin((n * tau) / 48),
-      -0.175,
-      12.98 * cos((n * tau) / 48),
-    ];
-    k.rod(rim(i), rim(i + 1), 0.158, oak, 0.158, 6);
-  }
-  for (let i = 1; i <= 35; i++) {
-    const [x, , z] = rail((i * tau) / 36);
-    if (x < -15) continue;
-    k.cyl(x, 0.51, z, 0.095, 0.12, 1.04, enamel, 8);
-    k.cyl(x, 1.055, z, 0.13, 0.13, 0.1, gold, 8);
-    if (i === 35) break;
-    const next = rail(((i + 1) * tau) / 36);
-    if (next[0] < -15) continue;
-    k.rod([x, 1, z], next, 0.069, brass);
-    k.rod([x, 0.43, z], [next[0], 0.43, next[2]], 0.032, enamel);
+  const rim = (a, h, pad = 0) => {
+    const u = sin(a),
+      v = cos(a),
+      r = (u ** 4 + v ** 4) ** -0.25;
+    return [cx + (rx - pad) * u * r, h, cz + (rz - pad) * v * r];
+  };
+  for (let i = 0; i < 80; i++) {
+    const a = (tau * i) / 80,
+      b = (tau * (i + 1)) / 80;
+    k.rod(rim(a, -0.16), rim(b, -0.16), 0.168, oak, 0.168, 6);
+    const [x, , z] = rim(a, 1, 0.28);
+    if (x < -31 || (x > 19 && Math.abs(z) < 3.8)) continue;
+    if (Math.abs(x) > 2.45 || z < 0) {
+      k.cyl(x, 0.51, z, 0.095, 0.12, 1.04, enamel, 8);
+      k.cyl(x, 1.055, z, 0.13, 0.13, 0.1, gold, 8);
+    }
+    const [mx, , mz] = rim((a + b) / 2, 1, 0.28);
+    if (
+      (Math.abs(mx) < 2.74 && mz > 0) ||
+      mx < -31 ||
+      (mx > 19 && Math.abs(mz) < 3.8)
+    )
+      continue;
+    k.rod(rim(a, 1, 0.28), rim(b, 1, 0.28), 0.069, brass);
+    k.rod(rim(a, 0.43, 0.28), rim(b, 0.43, 0.28), 0.032, enamel);
   }
 
   // Approach pier, separated from the ship by a short brass sill.
@@ -126,25 +142,25 @@ function planking(k) {
 // Hammered green fish prow. Mouth, brass lips and eye bezels all face
 // different directions so the profile remains legible from the water.
 function figurehead(k) {
-  k.wall(-15, 0, 7.1, 9.5);
-  k.ball(-16.25, 2.33, 0, 5.28, 4.04, 4.55, cream);
-  k.ball(-16.03, 3.68, 0, 5.22, 4.24, 4.65, jade);
-  k.ball(-16.08, 4.43, 0, 4.85, 3.57, 4.45, oxidized);
+  k.wall(-35.0, 0, 7.1, 9.5);
+  k.ball(-36.25, 2.33, 0, 5.28, 4.04, 4.55, cream);
+  k.ball(-36.03, 3.68, 0, 5.22, 4.24, 4.65, jade);
+  k.ball(-36.08, 4.43, 0, 4.85, 3.57, 4.45, oxidized);
   const n = [-0.85, 0, 0.527];
-  const mouth = (d) => [-16.28 + n[0] * d, 2.21, n[2] * d];
+  const mouth = (d) => [-36.28 + n[0] * d, 2.21, n[2] * d];
   k.rod(mouth(3.17), mouth(5.46), 2.55, brass, 2.12, 32);
   k.rod(mouth(5.45), mouth(5.51), 2.1, ebony, 2.1, 32);
   k.ring(...mouth(5.48), 2.07, 0.29, gold, -1.016);
   k.ring(...mouth(5.53), 1.68, 0.08, oak, -1.016);
   for (const s of sides) {
-    k.ball(-16.96, 5.25, 4.12 * s, 1.04, 1.04, 0.33, enamel);
-    k.ball(-16.96, 5.25, 4.29 * s, 0.91, 0.91, 0.36, cream);
-    k.ring(-16.96, 5.25, 4.36 * s, 0.95, 0.112, brass);
-    k.ball(-17.07, 5.26, 4.58 * s, 0.48, 0.48, 0.17, ink);
-    k.ball(-17.17, 5.42, 4.73 * s, 0.112, 0.112, 0.047, linen);
+    k.ball(-36.96, 5.25, 4.12 * s, 1.04, 1.04, 0.33, enamel);
+    k.ball(-36.96, 5.25, 4.29 * s, 0.91, 0.91, 0.36, cream);
+    k.ring(-36.96, 5.25, 4.36 * s, 0.95, 0.112, brass);
+    k.ball(-37.07, 5.26, 4.58 * s, 0.48, 0.48, 0.17, ink);
+    k.ball(-37.17, 5.42, 4.73 * s, 0.112, 0.112, 0.047, linen);
     // Curved gill bars and the flared fan behind them.
     for (let j = 0; j < 3; j++) {
-      const x = -15.12 + j * 0.47,
+      const x = -35.12 + j * 0.47,
         z = 4.59 - j * 0.17;
       k.rod(
         [x, 1.89, (z - 0.52) * s],
@@ -164,8 +180,8 @@ function figurehead(k) {
     for (let j = 0; j < 6; j++) {
       const a = j * 0.26 - 0.65;
       k.rod(
-        [-13.72, 3.9, 3.9 * s],
-        [-13.72 + 2.32 * cos(a), 3.93 + 2.66 * sin(a), 6.18 * s],
+        [-33.72, 3.9, 3.9 * s],
+        [-33.72 + 2.32 * cos(a), 3.93 + 2.66 * sin(a), 6.18 * s],
         0.24,
         j % 2 ? brass : gold,
         0.37,
@@ -174,28 +190,29 @@ function figurehead(k) {
   }
   for (let j = 0; j < 6; j++) {
     k.rod(
-      [-18.6 + j * 1.02, 6.47, 0],
-      [-17.28 + j * 1.11, 8.15 + sin(j * 0.63) * 1.45, 0],
+      [-38.6 + j * 1.02, 6.47, 0],
+      [-37.28 + j * 1.11, 8.15 + sin(j * 0.63) * 1.45, 0],
       0.71,
       enamel,
       0.14,
     );
   }
   // The stern is a forked gilded fan, with a structural spar through it.
-  k.wall(16.05, 0, 3, 3.24);
-  k.ball(16.36, 1.48, 0, 3.41, 2.55, 1.8, jade);
+  k.wall(21.55, 0, 3, 3.24);
+  k.ball(21.86, 1.48, 0, 3.41, 2.55, 1.8, jade);
   for (const s of sides) {
     for (let j = 0; j < 8; j++) {
       const y = 2.38 + s * (0.18 + j * 0.53);
-      const end = [20.77 + 0.25 * j, y, 0];
-      k.rod([17, 1.86, 0], end, 0.65, j % 2 ? jade : oxidized, 0.47);
-      if (j % 2) k.rod([17, 1.86, 0.68], [end[0], y, 0.47], 0.09, brass, 0.063);
+      const end = [26.27 + 0.25 * j, y, 0];
+      k.rod([22.5, 1.86, 0], end, 0.65, j % 2 ? jade : oxidized, 0.47);
+      if (j % 2)
+        k.rod([22.5, 1.86, 0.68], [end[0], y, 0.47], 0.09, brass, 0.063);
     }
   }
 }
 
 function mast(k, x, z, y, span) {
-  const foot = x === 0 ? 10.7 : 6.64;
+  const foot = x === 0 ? 13.88 : 6.64;
   k.cyl(x, (y + foot) / 2, z, 0.11, 0.23, y - foot, oak, 12);
   k.cyl(x, y - 3.15, z, 0.87, 0.49, 0.76, walnut, 12);
   k.cyl(x, y - 2.78, z, 0.91, 0.91, 0.13, gold, 12);
@@ -204,7 +221,7 @@ function mast(k, x, z, y, span) {
   for (const s of sides) {
     const tip = [x + span * s, y - 4.35, z];
     rope(k, [x, y - 2.67, z], tip, 0.15, 0.04, 4, walnut);
-    const cleat = Math.max(-12, Math.min(12, x + span * s * 1.25));
+    const cleat = Math.max(-29.6, Math.min(18.4, x + span * s));
     rope(k, tip, [cleat, 6.6, z + 4.3], 0.48, 0.039, 5, walnut);
     k.ball(...tip, 0.18, 0.18, 0.18, brass);
     // Cloth furled on the yard.
@@ -318,7 +335,7 @@ function upperDecks(k) {
     k.box(0, y + 1.53, -0.44, w + 0.84, 0.38, d + 0.95, enamel);
     k.box(0, y + 1.77, -0.44, w + 0.48, 0.12, d + 0.55, jade);
   }
-  mast(k, 0, -1.42, 21.13, 6.72);
+  rig(k, mast, rope);
   // Striped smoke stacks behind the guest quarters.
   for (const s of sides) {
     const x = s * 4.12;
@@ -334,7 +351,7 @@ function facade(k) {
     const x = s * 6.94;
     k.wall(x, 8.5, 9.12, 0.51);
     k.wall(x, -8.5, 9.12, 0.51);
-    k.wall(11.5 * s, 0, 0.55, 17.21);
+    for (const end of sides) k.wall(11.5 * s, 6.18 * end, 0.61, 5.14);
     k.box(x, 3, -8.5, 9.18, 6, 0.43, walnut);
     // Aft promenade: shaded portholes and painted wainscoting.
     k.box(x, 2.92, -8.72, 8.85, 5.68, 0.06, enamel);
@@ -364,15 +381,27 @@ function facade(k) {
         k.box(x1 + s * 1.46, 0.72, 8.713, 2.33, 0.86, 0.04, jade);
       }
     }
-    // Water views to starboard, built-in panelling behind the fish prow.
-    k.box(s * 11.5, 0.57, 0, 0.52, 1.14, 17.4, enamel);
-    k.box(s * 11.5, 1.16, 0, 0.64, 0.17, 17.41, pine);
+    // The side windows now lead into the music room and breakfast terrace.
+    for (const end of sides) {
+      k.box(s * 11.5, 0.57, end * 6.29, 0.52, 1.14, 4.82, enamel);
+      k.box(s * 11.5, 1.16, end * 6.29, 0.64, 0.17, 4.84, pine);
+      k.box(s * 11.5, 2.84, end * 6.23, 0.21, 3.37, 0.13, brass);
+    }
+    k.sign(
+      s < 0 ? "GRAND SALON" : "BREAKFAST DECK",
+      s * 11.25,
+      4.97,
+      0,
+      5.02,
+      0.64,
+      cream,
+      enamel,
+      (-s * PI) / 2,
+    );
     k.box(s * 11.5, 5.23, 0, 0.44, 1.58, 17.4, cream);
     k.box(s * 11.5, 4.47, 0, 0.61, 0.18, 17.41, brass);
     for (let j = -2; j <= 2; j++) {
-      k.box(s * 11.5, 2.97, j * 4.25, 0.61, 5.94, 0.38, walnut);
-      if (j < 2)
-        k.box(s * 11.5, 2.79, (j + 0.5) * 4.25, 0.21, 3.37, 0.13, brass);
+      if (j) k.box(s * 11.5, 2.97, j * 4.25, 0.61, 5.94, 0.38, walnut);
     }
     k.box(s * 11.5, 3.93, 0, 0.21, 0.1, 17, brass);
     for (let j = -2; j <= 2; j++) {
@@ -401,31 +430,6 @@ function facade(k) {
       k.rod([s * 2.46, 3.82, z], [s * 1.44, 4.67, z], 0.104, brass);
     }
   }
-  k.box(-11.32, 2.97, 0, 0.28, 4.41, 9.07, walnut);
-  k.box(-10.99, 3, 0, 0.59, 4.73, 7.85, enamel);
-  k.wall(-11, 0, 0.65, 8);
-  // Compass wheel mounted inside the port wall.
-  k.ring(-10.61, 2.93, 0, 1.61, 0.116, brass, PI / 2);
-  k.ring(-10.55, 2.93, 0, 1.31, 0.052, gold, PI / 2);
-  for (let j = 0; j < 8; j++) {
-    const a = (j * PI) / 4;
-    k.rod(
-      [-10.58, 2.93, 0],
-      [-10.58, 2.93 + 1.96 * sin(a), 1.96 * cos(a)],
-      0.081,
-      pine,
-    );
-    k.ball(
-      -10.58,
-      2.93 + 1.96 * sin(a),
-      1.96 * cos(a),
-      0.119,
-      0.119,
-      0.119,
-      gold,
-    );
-  }
-  k.ball(-10.51, 2.93, 0, 0.21, 0.37, 0.37, gold);
   k.box(0, 5.22, 8.51, 5.72, 1.55, 0.66, oak);
   k.box(0, 5.22, -8.51, 5.72, 1.55, 0.66, oak);
   // Stepped marquee. Letters and framing are separated to avoid depth flicker.
@@ -680,6 +684,7 @@ export function build(k) {
   diningRoom(k);
   galley(k);
   moorings(k);
+  salon(k, diningTable, lantern);
 }
 
 // Two open thresholds let the player walk from the aft hatch through the
@@ -718,9 +723,12 @@ function cabinShell(k) {
     for (let i = 0; i <= 8; i++)
       k.cyl(i * 3 - 12, 7.14, s * 8.6, 0.056, 0.072, 1, oak, 6);
     for (let i = -2; i <= 2; i++)
-      k.cyl(s * 12, 7.14, i * 2.85, 0.056, 0.072, 1, oak, 6);
+      if (s > 0 || Math.abs(i) > 1)
+        k.cyl(s * 12, 7.14, i * 2.85, 0.056, 0.072, 1, oak, 6);
     for (const y of [7.06, 7.65]) {
-      k.box(s * 12, y, 0, 0.09, 0.08, 17.27, brass);
+      if (s > 0) k.box(s * 12, y, 0, 0.09, 0.08, 17.27, brass);
+      else
+        for (const t of sides) k.box(-12, y, t * 6.22, 0.09, 0.08, 4.68, brass);
       if (s === 1) k.box(0, y, 8.6, 24, 0.08, 0.09, brass);
       else {
         k.box(-4.5, y, -8.6, 15, 0.08, 0.09, brass);
@@ -851,6 +859,7 @@ function bridgeDeck(k) {
   for (const s of sides)
     k.box(s * 1.13, 0.031, -0.33, 0.05, 0.012, 11.88, gold);
   cartography(k);
+  promenade(k);
 
   // Wheel and binnacle at the open helm.
   k.wall(0, 7.88, 2.68, 0.57);
@@ -1118,9 +1127,9 @@ function quay(k) {
   crossing(k, 2.74, 22, 17.7);
   crossing(k, 8, 22, 40);
   // The signpost is off the gangway, aligned to the view from spawn.
-  k.cyl(2.58, 1.63, 20.9, 0.081, 0.091, 3.27, oak, 8);
-  k.sign("MARKET   →", 2.74, 2.84, 21, 3.23, 0.663, linen, enamel);
-  k.sign("DINING   ↑", 2.56, 2.09, 21, 2.86, 0.588, linen, wine);
+  k.cyl(4.21, 1.63, 19.32, 0.081, 0.091, 3.27, oak, 8);
+  k.sign("MARKET   →", 4.21, 2.84, 19.43, 3.23, 0.663, linen, enamel);
+  k.sign("DINING   ↑", 4.21, 2.09, 19.43, 2.86, 0.588, linen, wine);
 
   // Tide wall with a toothed edge, brownstone coping and a tiled avenue.
   k.floor(34, 27.5, 23.82, 34.84);
@@ -1482,4 +1491,10 @@ export function expand(k) {
   quay(k);
   walkToLight(k);
   beacon(k);
+  // Sailing clearance at the carved bow and the extended restaurant deck.
+  k.reef(-7, -3, 57.8, 30.84);
+  k.reef(-35.3, -0.78, 11.84, 11.4);
+  k.reef(23, 0.1, 8, 4.36);
+  music(k);
+  canvasSails(k);
 }

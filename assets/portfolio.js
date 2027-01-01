@@ -120,7 +120,7 @@ export const experience = {
       ],
       label: "Open my notebook",
       title: "What the camera sees",
-      body: "The star on the great tree is easy to see out at sea. Right under the branches, it disappears above the frame. Try walking along the pier, then turning away. The camera changes its angle with you.",
+      body: "From the water, you can see the whole floating planet. Stand under it and the rings stretch past the edges of the screen. Try walking along the pier, then turning away. The camera changes its angle with you.",
       items: [
         "Perspective and field of view",
         "Framing the same scene on a phone",
@@ -208,7 +208,7 @@ export const writing = {
     body: "I keep a page open for questions I want to come back to.",
     items: [
       {
-        label: "What would the village look like from the top of the tree?",
+        label: "What would the village look like from one of the moons?",
       },
       {
         label:

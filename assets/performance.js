@@ -1,9 +1,39 @@
 // Keep CSS text and paintings at native resolution. Only scale the 3D buffers.
 const query = new URLSearchParams(location.search);
 export const ultra = query.get("q") === "high";
+export function readPref(name) {
+  try {
+    return localStorage.getItem("yodha:display:" + name);
+  } catch {
+    return null;
+  }
+}
+export function writePref(name, value) {
+  try {
+    localStorage.setItem("yodha:display:" + name, value);
+  } catch {}
+}
+const valid = ["light", "auto", "sharp"];
+const saved = readPref("quality");
+let choice = query.has("q") || !valid.includes(saved) ? "auto" : saved;
+export function displayQuality() {
+  return choice;
+}
+export function setDisplayQuality(value) {
+  if (!valid.includes(value) || choice === value) return;
+  choice = value;
+  writePref("quality", choice);
+  window.dispatchEvent(new Event("yodha-display"));
+}
 export function resolution(quality) {
-  const light = quality === "low";
-  const budget = light ? 1050000 : ultra ? 4200000 : 2350000;
+  const light = choice === "light" || (choice === "auto" && quality === "low");
+  const budget = light
+    ? 1050000
+    : ultra
+      ? 4200000
+      : choice === "sharp"
+        ? 3350000
+        : 2350000;
   const ceiling = Math.min(devicePixelRatio || 1, light ? 1.2 : 1.5);
   return Math.min(
     ceiling,
@@ -53,16 +83,23 @@ export async function loadLights(quality) {
 export function frameMeter(stage) {
   const readout = document.createElement("output");
   readout.className = "frame-meter";
-  readout.hidden = !query.has("fps");
+  readout.hidden = !query.has("fps") && readPref("meter") !== "yes";
   readout.setAttribute("aria-live", "off");
   document.body.append(readout);
   let elapsed = 0,
     frames = 0,
     cooldown = 0,
+    squared = 0,
     worst = 0;
   function reset() {
-    frames = elapsed = worst = 0;
+    frames = elapsed = squared = worst = 0;
   }
+  window.addEventListener("yodha-display", () => {
+    stage.setDpr(Infinity);
+    stage.bloom.enabled = true;
+    reset();
+    cooldown = 1;
+  });
   window.addEventListener("keydown", (event) => {
     if (
       event.code !== "Backquote" ||
@@ -73,6 +110,7 @@ export function frameMeter(stage) {
     )
       return;
     readout.hidden = !readout.hidden;
+    writePref("meter", readout.hidden ? "no" : "yes");
     reset();
   });
   return {
@@ -80,6 +118,7 @@ export function frameMeter(stage) {
     frame(seconds, allowScale) {
       if (!(seconds > 0)) return;
       elapsed += seconds;
+      squared += seconds * seconds;
       worst = Math.max(worst, seconds);
       frames++;
       cooldown -= seconds;
@@ -102,8 +141,13 @@ export function frameMeter(stage) {
       }
       // One exceptional frame (e.g. a texture upload) shouldn't drop detail.
       const sustained = frames < 3 ? fps : (frames - 1) / (elapsed - worst);
+      // Safari in low power mode and 30 Hz displays can pace frames very
+      // consistently below 46 fps. Scaling down cannot lift that cap.
+      const variance = (squared - worst * worst) / Math.max(1,frames - 1)
+        - 1 / (sustained * sustained);
+      const paced = sustained >= 28.5 && variance < .002 ** 2;
       reset();
-      if (ultra || !allowScale || sustained >= 46 || cooldown > 0) return;
+      if (ultra || choice === "sharp" || !allowScale || sustained >= 46 || paced || cooldown > 0) return;
       const floor = Math.min(
         0.76,
         Math.sqrt(950000 / Math.max(1, innerWidth * innerHeight)),

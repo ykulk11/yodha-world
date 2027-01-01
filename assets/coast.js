@@ -1,9 +1,16 @@
+import {
+  readPref,
+  writePref,
+  displayQuality,
+  setDisplayQuality,
+} from "./performance.js";
 import { nearbyLinks } from "./landmarks.js";
 import { islandScenes } from "./scenes.js";
 import { readingView } from "./reader.js";
 const el = (id) => document.getElementById(id);
 const coast = el("coast");
 const guide = el("guide");
+const atlasTip = el("atlas-tip").textContent;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const clock = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
@@ -20,6 +27,57 @@ let timer = setInterval(tick, 10000);
 el("directory").append(
   ...Array.from(el("shortcuts").children, (item) => item.cloneNode(true)),
 );
+const toggle = (id, on) => el(id).setAttribute("aria-checked", String(on));
+function settings() {
+  const meter = document.querySelector(".frame-meter");
+  toggle("fps-switch", meter ? !meter.hidden : readPref("meter") === "yes");
+  toggle("sound-switch", el("sound").getAttribute("aria-pressed") === "true");
+  toggle("stars-switch", !coast.classList.contains("no-stars"));
+  const selected = displayQuality();
+  for (const b of el("graphics").children)
+    b.setAttribute("aria-pressed", String(b.dataset.quality === selected));
+  el("resolution-detail").textContent = {
+    light: "Fewer pixels for smoother play and longer battery life.",
+    auto: "Balances detail and frame rate as you move.",
+    sharp: "Crisper details on high-resolution displays. Uses more GPU power.",
+  }[selected];
+}
+for (const b of el("graphics").children)
+  b.onclick = () => {
+    setDisplayQuality(b.dataset.quality);
+    settings();
+  };
+el("fps-switch").onclick = () => {
+  const on = el("fps-switch").getAttribute("aria-checked") !== "true";
+  writePref("meter", on ? "yes" : "no");
+  const meter = document.querySelector(".frame-meter");
+  if (meter) meter.hidden = !on;
+  toggle("fps-switch", on);
+};
+el("sound-switch").onclick = () => {
+  if (!audio) return;
+  reflectSound(audio.toggle());
+  settings();
+};
+coast.classList.toggle("no-stars", readPref("stars") === "off");
+el("stars-switch").onclick = () => {
+  writePref("stars", coast.classList.toggle("no-stars") ? "off" : "on");
+  settings();
+};
+const motion = el("pause-orbit");
+export function paused() {
+  return coast.classList.contains("paused");
+}
+function setMotion(pause) {
+  coast.classList.toggle("paused", pause);
+  motion.setAttribute("aria-pressed", String(pause));
+  motion.title = pause ? "Resume motion" : "Pause motion";
+  motion.setAttribute("aria-label", motion.title);
+  motion.querySelector("path").setAttribute("d", pause ? "M8 5l10 7-10 7Z" : "M9 6v12m6-12v12");
+}
+setMotion(reduced.matches);
+reduced.addEventListener("change", () => setMotion(reduced.matches));
+motion.onclick = () => setMotion(!paused());
 let currentIsland = "home", canFly = true;
 export function openGuide(section = "islands") {
   const portfolio = failed || section === "portfolio";
@@ -33,7 +91,17 @@ export function openGuide(section = "islands") {
   else guide.querySelector(".credits").before(el("directory"));
   el("nearby-name").textContent = name;
   const links = nearbyLinks(place);
-  if (place === "home") links.push(["lake","Frozen lake"], ["fair","Fairground"]);
+  el("atlas-tip").hidden = place !== "home";
+  if (place === "home") {
+    el("atlas-tip").textContent = reduced.matches
+      ? "Find the crane beneath the floating planet. Visit all five rooms, then return to the atlas to light the crane."
+      : atlasTip;
+    links.unshift(["atlas","Star atlas"], ["rail","Sky rail"]);
+    links.push(["carousel","Hover carousel"], ["wheel","Sky wheel"], ["train","Harbour tram"], ["lake","Ice skating"], ["village","Village"]);
+  }
+  if (place === "baratie") links.unshift(["baratie/salon","Grand salon"]);
+  if (place === "blue") links.push(["blue/aquarium","Aquarium"],["blue/lookout","Rescue lookout"]);
+  if (place === "heavens") links.push(["heavens/lift","Express lift"],["heavens/scope","Telescope"]);
   el("nearby-routes").replaceChildren(...links.map(([id, name])=>{
     const button = document.createElement("button");
     button.type = "button";
@@ -45,6 +113,7 @@ export function openGuide(section = "islands") {
   flight.hidden = coast.inert && !canFly;
   flight.onclick = () => go(place, true);
   cancelPending();
+  settings();
   guide.showModal();
   guide.scrollTop = 0;
 }
@@ -77,12 +146,15 @@ const reader = readingView({
   visit: go,
 });
 el("whale").onclick = () => go(scene.id, true);
-function go(to, ride = false) {
+function launch() {
+  go(scene.id, false, coast.dataset.view === "orbit");
+}
+function go(to, ride = false, flight = false) {
   guide.close();
   if (failed) return reader.open(to);
   scene.cancel();
   if (!world) {
-    pending = { to, ride };
+    pending = { to, ride, flight };
     message.textContent = "Preparing the world… " + (last ? last + "%" : "");
     return;
   }
@@ -92,13 +164,15 @@ function go(to, ride = false) {
     coast.inert = true;
     pending = null;
     message.textContent = ride ? "Preparing your flight…" : "Opening the view…";
-    world.start(to, ride);
+    if (flight) message.textContent = "";
+    world.start(to, ride, flight);
   } else world.travel(to, ride);
 }
 for (const parent of [coast,guide]) {
   parent.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-route]");
-    if (button) go(button.matches(".depart") ? scene.id : button.dataset.route);
+    if (button?.matches(".depart")) launch();
+    else if (button) go(button.dataset.route);
   });
 }
 const listen = el("listen");
@@ -153,7 +227,7 @@ window.addEventListener(
     if (!coast.inert && ["Enter", " "].includes(event.key)) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      go(scene.id);
+      launch();
     }
   },
   true,
@@ -191,6 +265,7 @@ export function title() {
   coast.inert = false;
   document.body.classList.remove("travelling");
   document.body.classList.add("harbour");
+  scene.restore();
   reflectSound(sound.getAttribute("aria-pressed") === "true");
   pending = null;
   tick();
@@ -210,7 +285,7 @@ export function requested() {
 }
 export function ready(engine) {
   world = engine;
-  if (pending) go(pending.to, pending.ride);
+  if (pending) go(pending.to, pending.ride, pending.flight);
 }
 export function loading(fraction) {
   last = Math.max(last, Math.round(fraction * 98));
@@ -218,6 +293,7 @@ export function loading(fraction) {
 }
 export function showError(text) {
   failed = true;
+  coast.classList.remove("in-orbit");
   pending = null;
   if (coast.inert) title();
   coast.querySelector(".guide-link").textContent = "Portfolio";

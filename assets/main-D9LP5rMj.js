@@ -1,4 +1,15 @@
+import { observationScope } from "./telescope.js";
+import { arenaLift } from "./arena-lift.js";
+import { createOrbit } from "./orbit.js";
+import { createResidents } from "./residents.js";
+import { createLaunch } from "./launch.js";
+import { createPeregrine } from "./peregrine.js";
+import { driveSound } from "./peregrine-audio.js";
 import { installPostcards } from "./postcards.js";
+import { oceanLife } from "./ocean-life.js";
+import { winterRadius, atlas as starChart } from "./winter-coast.js";
+import { winterHarbour } from "./winter-harbour.js";
+import { skyStation } from "./sky-rail.js";
 import { instrument, office, winterView } from "./harbour.js";
 import { journal } from "./journal.js";
 import { skyRide, paintSky } from "./sky-whale.js";
@@ -36964,7 +36975,7 @@ function Ng(e, size) {
 function Pg(e, { quality: t = `high` } = {}) {
   let n = new Xh({
       canvas: e,
-      antialias: !1,
+      antialias: t !== "low",
       powerPreference: `high-performance`,
       stencil: !1,
     }),
@@ -38622,6 +38633,7 @@ var I_ = [
   },
 ];
 function L_() {
+  let motionSound;
   let e = null,
     t = null,
     n = null,
@@ -38697,6 +38709,11 @@ function L_() {
     f = {
       get enabled() {
         return r;
+      },
+      motion(time, speed, impact) {
+        if (!r || (!time && !speed)) return;
+        motionSound ??= driveSound(e,t);
+        motionSound(time, speed, impact);
       },
       toggle() {
         try {
@@ -39995,12 +40012,7 @@ var u0 = (e, t, n = 4) => {
         (i *= 0.5));
     return r / a;
   },
-  d0 = (e) =>
-    232 +
-    7 * Math.sin(3 * e + 1.1) +
-    4.5 * Math.sin(5 * e + 2.1) +
-    2.6 * Math.sin(9 * e + 0.4) +
-    1.2 * Math.sin(17 * e);
+  d0 = winterRadius;
 function f0(e, t) {
   let n = (Math.abs(e) - Y1(t)) * X1,
     r = J1.z - t;
@@ -40186,8 +40198,8 @@ function S0(e) {
     },
     i = Math.atan2(Y1(212) + 1.6, 212),
     a = K1 - i;
-  for (let e = 0; e <= 220; e++) {
-    let n = i + (a - i) * (e / 220),
+  for (let e = 0; e <= 640; e++) {
+    let n = i + (a - i) * (e / 640),
       o = r(n);
     t.push([Math.sin(n) * o, Math.cos(n) * o]);
   }
@@ -40199,487 +40211,14 @@ function C0() {
   let e = [],
     t = Math.atan2(Y1(222), 222),
     n = K1 - t;
-  for (let r = 0; r <= 200; r++) {
-    let i = t + (n - t) * (r / 200),
+  for (let r = 0; r <= 480; r++) {
+    let i = t + (n - t) * (r / 480),
       a = d0(i) + 0.8;
     e.push([Math.sin(i) * a, Math.cos(i) * a]);
   }
   let r = J1.half - 0.5,
     i = Y1(216) - 0.5;
   return (e.push([-i, 216], [-r, J1.z + 0.5], [r, J1.z + 0.5], [i, 216]), e);
-}
-var w0 = {
-    y0: 5.4,
-    y1: 92,
-    r0: 22.6,
-    foot: 13.4,
-    H: 98,
-    starY: 97.4,
-    starR: 8.4,
-  },
-  T0 = (e) => {
-    let t = Math.min(1, Math.max(0, (e - w0.y0) / (w0.y1 - w0.y0)));
-    return w0.r0 * (1 - t) ** 0.94 + 0.35;
-  };
-function E0(e) {
-  let t = [],
-    n = [],
-    r = (e) => -0.3 * e ** 1.7 + 0.1 * e * e * e,
-    i = (e, ...r) => {
-      for (let i of r) {
-        t.push(...i);
-        let r = e * o0(0.1, 1, Math.min(1, Math.hypot(i[0], i[2]) * 1.1));
-        n.push(r, r, r);
-      }
-    },
-    a = (e, t, n, a, o, s) => {
-      let c = [0, r(e) + o, e],
-        l = [t * n * 0.8, r(e) + o - 0.16 * n - 0.012, e + n * 0.7],
-        u = [t * n * 0.4, r(e) + o + 0.012, e + n * 0.36 + a],
-        d = [t * n * 0.46, r(e) + o - 0.012, e + n * 0.3 - a];
-      t > 0 ? i(s, c, u, l, c, l, d) : i(s, c, l, u, c, d, l);
-    };
-  for (let t = 0; t < e; t++) {
-    let n = 0.08 + 0.88 * (t / (e - 1)),
-      r = 0.36 * (1 - n * 0.82) ** 0.85 + 0.035,
-      i = 0.016 + 0.013 * (1 - n);
-    for (let e of [-1, 1])
-      (a(n, e, r, i, 0.012, 1),
-        t % 2 == 0 && a(n + 0.02, e, r * 0.72, i, 0.05, 1.25));
-  }
-  for (let e = 0; e < 4; e++) {
-    let t = 0.04 + e * 0.25,
-      n = t + 0.27,
-      a = 0.045 - e * 0.008,
-      o = a - 0.008;
-    i(
-      0.9,
-      [-a, r(t), t],
-      [o, r(n) + 0.01, n],
-      [a, r(t), t],
-      [-a, r(t), t],
-      [-o, r(n) + 0.01, n],
-      [o, r(n) + 0.01, n],
-    );
-  }
-  let o = r(0.98);
-  i(1.2, [-0.02, o, 0.97], [0, o - 0.02, 1.1], [0.02, o, 0.97]);
-  let s = new ji();
-  (s.setAttribute(`position`, new Y(t, 3)),
-    s.setAttribute(`color`, new Y(n, 3)),
-    s.computeVertexNormals());
-  let c = s.attributes.normal,
-    l = s.attributes.position,
-    u = new q();
-  for (let e = 0; e < c.count; e++)
-    (u.fromBufferAttribute(c, e),
-      u.y < 0 && u.negate(),
-      (u.x += l.getX(e) * 1.6),
-      (u.z += 0.55),
-      u.normalize(),
-      c.setXYZ(e, u.x, u.y, u.z));
-  return s;
-}
-function D0() {
-  let e = new ns(1, 0.86, 1).translate(0, 0.43, 0),
-    t = new ns(1.06, 0.18, 1.06).translate(0, 0.86, 0),
-    n = [
-      new ns(0.17, 0.97, 1.075).translate(0, 0.485, 0),
-      new ns(1.075, 0.97, 0.17).translate(0, 0.485, 0),
-    ];
-  for (let e = 0; e < 4; e++)
-    n.push(
-      new Bc(0.15, 0.05, 5, 10)
-        .scale(1, 0.7, 1.5)
-        .rotateX(-0.5)
-        .translate(0, 1.04, 0.15)
-        .rotateY((e * Math.PI) / 2 + 0.4),
-    );
-  return { wrap: [e, t], ribbon: n };
-}
-function O0({ kit: e, quality: t, slots: n, bulbs: r, lm: i, orn: a }) {
-  let o = t === `high`,
-    s = new _r();
-  s.name = `great tree`;
-  let c = e.rng(77),
-    l = { front: !0 },
-    u = A1(new rl({ color: 3811872, roughness: 0.95 }), { snow: 0.7, ...l }),
-    d = new X(new as(0.6, 2.4, 62, 14, 6).translate(0, 31.5, 0), u),
-    f = new X(
-      new os(w0.r0 * 0.6, w0.y1 - w0.y0 - 3, 28, 1, !0).translate(
-        0,
-        (w0.y1 + w0.y0) / 2 - 0.5,
-        0,
-      ),
-      A1(new rl({ color: 661266, roughness: 1, side: 2 }), { snow: 0, ...l }),
-    );
-  s.add(d, f);
-  let p = o ? 44 : 30,
-    m = [],
-    h = [],
-    g = new J();
-  for (let e = 0; e < p; e++) {
-    let t = e / (p - 1),
-      n = w0.y0 + 1.3 + (w0.y1 - w0.y0 - 2.2) * t ** 0.94,
-      r = T0(n - 0.6),
-      i = Math.max(7, Math.round((o ? 4.9 : 3) * r ** 0.94 + 5));
-    for (let a = 0; a < i; a++) {
-      let o = ((a + (e % 2) * 0.5 + (c() - 0.5) * 0.35) / i) * K1,
-        s = r * 0.34,
-        l = (r - s) * (0.98 + c() * 0.17) + 0.5,
-        u = o0(0.05, -0.52, t ** 1.4) + (c() - 0.5) * 0.1,
-        d = Math.min(1.35, 0.95 + 1 / Math.max(1.2, l * 0.6));
-      (m.push({
-        position: [Math.sin(o) * s, n + (c() - 0.5) * 0.5, Math.cos(o) * s],
-        rot: [u, o, (c() - 0.5) * 0.24],
-        scale: [l * d, l * 0.92, l],
-      }),
-        g.setHSL(0.415 + c() * 0.05, 0.4 + c() * 0.12, 0.024 + c() * 0.018),
-        h.push(g.clone()));
-    }
-  }
-  let _ = new rl({
-    color: 0xffffff,
-    vertexColors: !0,
-    roughness: 0.86,
-    side: 2,
-  });
-  ((_.onBeforeCompile = (e) => {
-    e.fragmentShader = e.fragmentShader.replace(
-      `#include <emissivemap_fragment>`,
-      `#include <emissivemap_fragment>
-{
-	float th = (vWinP.y - ${w0.y0.toFixed(1)}) / ${(w0.y1 - w0.y0).toFixed(1)};
-	float tl = smoothstep(0.0, 0.25, uOn - 0.1 - (1.0 - th) * 0.95);
-	float rr = length(vWinP.xz) / (${w0.r0.toFixed(1)} * pow(max(1.0 - th, 0.001), 0.94) + 0.35);
-	vec2 cell = vec2(atan(vWinP.x, vWinP.z) * 9.0 * (1.2 - th), vWinP.y * 0.75);
-	float spots = winN(cell * 1.6) * winN(cell * 3.7 + 5.0);
-	totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.58, 0.24) * tl * (0.5 + 15.0 * spots * spots) * mix(2.0, 0.7, smoothstep(0.5, 1.05, rr));
-}`,
-    );
-  }),
-    (_.customProgramCacheKey = () => `isle-frond`),
-    A1(_, { snow: 0.66, near: 5, ...l }));
-  let v = new Ya(E0(o ? 15 : 9), _, m.length);
-  v.userData.distant = E0(o ? 9 : 6);
-  {
-    let e = new Un(),
-      t = new gn(),
-      n = new $n(0, 0, 0, `YXZ`),
-      r = new q(),
-      i = new q();
-    m.forEach((a, o) => {
-      (n.set(a.rot[0], a.rot[1], a.rot[2]),
-        e.compose(r.set(...a.position), t.setFromEuler(n), i.set(...a.scale)),
-        v.setMatrixAt(o, e),
-        v.setColorAt(o, h[o]));
-    });
-  }
-  ((v.frustumCulled = !1), (v.name = `branches`), s.add(v));
-  for (let e of n) {
-    let t = o ? 330 : 170;
-    for (let n = 0; n < t; n++) {
-      let i = (n + 0.5) / t,
-        a = w0.y0 - 0.4 + (w0.y1 - w0.y0 - 0.6) * (1 - (1 - i) ** 1.28),
-        o = e.rad + i * 2.6 * K1 + Math.sin(n * 0.9) * 0.02,
-        s = T0(a) + 0.42 + 0.25 * Math.sin(n * 0.8);
-      r.add(
-        Math.sin(o) * s,
-        a - 0.35 + 0.22 * Math.sin(n * 1.3),
-        Math.cos(o) * s,
-        e.accent,
-        0.3,
-        0.1 + (1 - a / 98),
-        c(),
-      );
-    }
-  }
-  let y = o ? 2300 : 900;
-  for (let e = 0; e < y; e++) {
-    let e = 1 - Math.sqrt(1 - c() * 0.985),
-      t = w0.y0 + (w0.y1 - w0.y0) * e,
-      n = c() * K1,
-      i = T0(t) * (0.9 + c() * 0.17) + 0.15;
-    r.add(
-      Math.sin(n) * i,
-      t - 0.5 + c() * 0.5,
-      Math.cos(n) * i,
-      c() < 0.86 ? 0xffc27a : 0xfff0d8,
-      0.13 + c() * 0.09,
-      0.1 + (1 - t / 98),
-      c(),
-    );
-  }
-  let b = e.merge(
-      [
-        new Rc(1, o ? 20 : 12, o ? 14 : 9).toNonIndexed(),
-        new as(0.2, 0.24, 0.24, 8).translate(0, 1.06, 0).toNonIndexed(),
-      ].map((e) => (e.deleteAttribute(`uv`), e)),
-    ),
-    x = A1(
-      new rl({
-        color: 0xffffff,
-        metalness: 0.92,
-        roughness: 0.17,
-        envMapIntensity: 1.7,
-      }),
-      { snow: 0.86, ...l },
-    ),
-    S = [0xc8202f, 0xc8202f, 0xd9a441, 0xd9a441, 0xe8e6e0, 1994588, 2379919],
-    C = [],
-    w = o ? 440 : 230;
-  for (let e = 0; e < w; e++) {
-    let t = ((e + 0.5) / w) ** 1,
-      n = 1 - Math.sqrt(1 - t * 0.96),
-      r = w0.y0 + 0.4 + (w0.y1 - w0.y0 - 3) * n,
-      i = e * 2.39996 + c() * 0.3,
-      a = T0(r) + 0.12,
-      o = o0(0.95, 0.5, n) * (0.78 + c() * 0.5);
-    C.push({
-      position: [Math.sin(i) * a, r - o * 1.2 - 0.1, Math.cos(i) * a],
-      scale: o,
-      col: S[Math.floor(c() * S.length)],
-    });
-  }
-  let T = e.instanced(b, x, C);
-  T.userData.distant = new Rc(1, o ? 9 : 7, o ? 7 : 5);
-  if (
-    (C.forEach((e, t) => T.setColorAt(t, g.set(e.col))),
-    (T.name = `baubles`),
-    (T.frustumCulled = !1),
-    s.add(T),
-    a)
-  )
-    for (let t of n) {
-      let n = a[t.id];
-      if (!n) continue;
-      let r = [];
-      for (let e = 0; e < 9; e++) {
-        let n = [0.035, 0.08, 0.08, 0.16, 0.17, 0.28, 0.3, 0.42, 0.56][e],
-          i = w0.y0 + 1 + (w0.y1 - w0.y0) * n,
-          a = t.rad + [0, -0.36, 0.36, -0.17, 0.2, -0.3, 0.34, 0.02, 0.2][e],
-          o = T0(i) + 0.75,
-          s = o0(1.55, 1.1, n);
-        r.push({
-          position: [Math.sin(a) * o, i - 1.3, Math.cos(a) * o],
-          rotation: [0, a, 0],
-          scale: s,
-        });
-      }
-      for (let { geo: t, mat: i } of n) {
-        let n = e.instanced(t, i, r);
-        ((n.frustumCulled = !1), s.add(n));
-      }
-    }
-  {
-    let e = o ? 860 : 420,
-      t = [],
-      n = [],
-      r = [],
-      i = new J(9310240),
-      a = new J(0xc99a3f);
-    for (let o = 0; o <= e; o++) {
-      let s = o / e,
-        c = o0(w0.y0 + 0.6, w0.y1 - 2.5, 1 - (1 - s) ** 1.35),
-        l = -s * 4.4 * K1 + 0.9,
-        u = T0(c) + 0.62 + 0.42 * Math.sin(o * 0.36),
-        d = o0(0.85, 0.42, s),
-        f = 0.34 * Math.sin(o * 0.36 + 1);
-      for (let [e, r, o] of [
-        [1, 0, a],
-        [0.78, 0.02, a],
-        [0.76, 0.03, i],
-        [-0.76, 0.12, i],
-        [-0.78, 0.12, a],
-        [-1, 0.1, a],
-      ])
-        (t.push(Math.sin(l) * (u + r), c + f + e * d, Math.cos(l) * (u + r)),
-          n.push(o.r, o.g, o.b));
-      if (o < e)
-        for (let e = 0; e < 5; e++) {
-          let t = o * 6 + e,
-            n = t + 6;
-          r.push(t, n, t + 1, t + 1, n, n + 1);
-        }
-    }
-    let c = new ji();
-    (c.setAttribute(`position`, new Y(t, 3)),
-      c.setAttribute(`color`, new Y(n, 3)),
-      c.setIndex(r),
-      c.computeVertexNormals());
-    let u = new X(
-      c,
-      A1(
-        new rl({ vertexColors: !0, roughness: 0.55, metalness: 0.25, side: 2 }),
-        { snow: 0.6, ...l },
-      ),
-    );
-    ((u.name = `ribbon`), s.add(u));
-  }
-  {
-    let { wrap: t, ribbon: n } = D0(),
-      r = [],
-      i = [0x9c1c2b, 1328698, 0xe9e2d2, 1915750, 0xb8893a, 8003370, 0xd9d4c8],
-      a = [0xe0b04c, 0xd8d3c6, 0xb5202f, 0xe0b04c, 9377058, 0xe9e2d2, 1530186];
-    for (let e = 0; e < 64; e++) {
-      let t = e % 3,
-        n = (e / 64) * K1 + c() * 0.05,
-        a = [12, 9.9, 7.9][t] + (c() - 0.5) * 0.5,
-        o = [1.15, 1.7, 2.3][t] * (0.75 + c() * 0.5);
-      (r.push({
-        position: [Math.sin(n) * a, 0.92, Math.cos(n) * a],
-        rotation: [0, c() * K1, 0],
-        scale: [o * (0.8 + c() * 0.4), o * (0.7 + c() * 0.7), o],
-        k: Math.floor(c() * i.length),
-      }),
-        e % 4 == 0 &&
-          r.push({
-            position: [
-              Math.sin(n) * a,
-              0.92 + r.at(-1).scale[1] * 0.93,
-              Math.cos(n) * a,
-            ],
-            rotation: [0, c() * K1, 0],
-            scale: o * 0.55,
-            k: Math.floor(c() * i.length),
-          }));
-    }
-    let o = A1(new rl({ color: 0xffffff, roughness: 0.6, metalness: 0.05 }), {
-        snow: 0,
-        ...l,
-      }),
-      u = A1(new rl({ color: 0xffffff, roughness: 0.32, metalness: 0.55 }), {
-        snow: 0,
-        ...l,
-      }),
-      d = e.instanced(e.merge(t), o, r),
-      f = e.instanced(e.merge(n.map((e) => e.toNonIndexed())), u, r);
-    (r.forEach((e, t) => {
-      (d.setColorAt(t, g.set(i[e.k])), f.setColorAt(t, g.set(a[e.k])));
-    }),
-      s.add(d, f));
-  }
-  let E = k0({ slots: n });
-  return (
-    E.group.position.set(0, w0.starY, 0),
-    s.add(E.group),
-    i.add(0, 0, 84, 0xffb067, 0.55),
-    i.add(0, 0, 30, 0xffa85c, 0.7),
-    { group: s, star: E, fronds: v, height: 98 }
-  );
-}
-function k0({ slots: e }) {
-  let t = new _r();
-  t.name = `star`;
-  let n = w0.starR,
-    r = n * 0.42,
-    i = 1.05,
-    a = new rl({
-      color: 0xffcf7a,
-      metalness: 0.75,
-      roughness: 0.22,
-      emissive: 0xffa63a,
-      emissiveIntensity: 0.1,
-      envMapIntensity: 1.6,
-      flatShading: !0,
-    }),
-    o = e.map((e) => {
-      let o = Math.PI - q1[e.id] * G1,
-        s = [Math.sin(o), Math.cos(o)],
-        c = (e, t) => [Math.sin(o + t) * e, Math.cos(o + t) * e],
-        l = c(n, 0),
-        u = c(r, -36 * G1),
-        d = c(r, 36 * G1),
-        f = [],
-        p = (...e) => f.push(...e.flat()),
-        m = [0, 0, i],
-        h = [0, 0, -1.05],
-        g = [...l, 0],
-        _ = [...u, 0],
-        v = [...d, 0];
-      (p(m, g, v), p(m, _, g), p(h, v, g), p(h, g, _), p(m, v, h), p(m, h, _));
-      let y = new q(s[0] * n * 0.35, s[1] * n * 0.35, 0),
-        b = new q(),
-        x = new q(),
-        S = new q(),
-        C = new q();
-      for (let e = 0; e < f.length; e += 9)
-        (b.fromArray(f, e),
-          x.fromArray(f, e + 3),
-          S.fromArray(f, e + 6),
-          C.crossVectors(x.clone().sub(b), S.clone().sub(b)),
-          C.dot(b.clone().sub(y)) < 0 &&
-            (x.toArray(f, e + 6), S.toArray(f, e + 3)));
-      let w = new ji();
-      (w.setAttribute(`position`, new Y(f, 3)), w.computeVertexNormals());
-      let T = new _r();
-      T.add(new X(w, a));
-      let E = new fa({ color: new J(e.accent) });
-      for (let e of [1, -1]) {
-        let t = new X(
-          new ns(0.15, n * 0.74, 0.12).translate(0, n * 0.47, 0),
-          E,
-        );
-        ((t.rotation.z = -o), (t.rotation.order = `ZXY`));
-        let r = new _r();
-        (r.add(t),
-          (t.rotation.x = e * Math.atan2(i, n)),
-          (t.position.z = e * 1.07),
-          T.add(r));
-      }
-      return (
-        (T.userData = {
-          id: e.id,
-          dir: new q(s[0], s[1], 0),
-          inlay: E,
-          accent: new J(e.accent),
-        }),
-        t.add(T),
-        T
-      );
-    }),
-    s = new X(
-      new Pc(1, 1),
-      new tl({
-        uniforms: { uK: { value: 0 }, uT: { value: 0 }, uPop: { value: 0 } },
-        vertexShader: `varying vec2 vUv; uniform float uPop; void main(){ vUv = uv * 2.0 - 1.0;
-      vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); float s = (46.0 + 40.0 * uPop) * (1.0 + clamp((-mv.z - 150.0) / 500.0, 0.0, 1.2)); mv.xy += position.xy * s; mv.z += 4.0; gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: `varying vec2 vUv; uniform float uK; uniform float uT; uniform float uPop;
-      void main(){ float r = length(vUv); if (r > 1.0) discard; float a = atan(vUv.x, vUv.y);
-        float ray = pow(abs(cos(a * 2.5)), 42.0) * (1.0 - smoothstep(0.0, 1.0, r)) * 0.9 + pow(abs(cos(a * 5.0 + 0.2 * sin(uT * 0.3))), 60.0) * (1.0 - smoothstep(0.0, 0.55, r)) * 0.35;
-        float halo = exp(-r * 7.0) * 1.25 + exp(-r * 2.6) * 0.10;
-        float e = 1.0 - smoothstep(0.7, 1.0, r);
-        vec3 c = mix(vec3(1.0, 0.72, 0.34), vec3(1.0, 0.95, 0.85), exp(-r * 9.0));
-        gl_FragColor = vec4(c * (halo + ray * (0.55 + 0.25 * sin(uT * 1.7) * 0.4)) * e * uK, 1.0); }`,
-        transparent: !0,
-        depthWrite: !1,
-        blending: 2,
-      }),
-    );
-  ((s.renderOrder = 6), (s.frustumCulled = !1), t.add(s));
-  let c = 0;
-  return {
-    group: t,
-    arms: o,
-    gold: a,
-    rays: s,
-    R: n,
-    setLit(e, t = 0, n = 0) {
-      ((c = e),
-        (a.emissiveIntensity = 0.1 + e * 1.15 + n * 2.5),
-        (s.visible = e > 0.002),
-        (s.material.uniforms.uK.value = e * 0.8 + n * 0.9),
-        (s.material.uniforms.uT.value = t),
-        (s.material.uniforms.uPop.value = n));
-      for (let t of o)
-        t.userData.inlay.color
-          .copy(t.userData.accent)
-          .multiplyScalar(0.12 + 2.2 * e + n * 2);
-    },
-    get lit() {
-      return c;
-    },
-  };
 }
 var A0 = (e, t, n, r, i, a, o = 18) =>
     Array.from({ length: o + 1 }, (s, c) => {
@@ -41059,9 +40598,14 @@ function B0({ walk: e = [], colliders: t = [], heightAt: n = null } = {}) {
             if (c.tall === !1 || c.x1 < i || c.x0 > a || c.z1 < o || c.z0 > s)
               return;
           } else if (c.type !== `polar` && !c.tall) return;
+          if (c.minY != null && Math.max(e.y,t.y) < c.minY) return;
           for (let i = 1; i <= n; i++) {
             let a = i / n;
-            if (a >= r) break;
+            // Include the camera itself. A lift wall can lie entirely
+            // between the final two samples on a short camera boom.
+            if (a > r) break;
+            const height = e.y + (t.y-e.y)*a;
+            if (height < c.minY || height > c.maxY) continue;
             if (C(c, e.x + (t.x - e.x) * a, e.z + (t.z - e.z) * a)) {
               r = (i - 1) / n;
               break;
@@ -41072,7 +40616,7 @@ function B0({ walk: e = [], colliders: t = [], heightAt: n = null } = {}) {
       );
     },
     resolve(e, t = 0.35) {
-      let n = (n) => x(n, e, t);
+      let n = (n) => { if (!n.cameraOnly) x(n, e, t); };
       for (let r = 0; r < 3; r++) {
         let r = t + 1.5;
         (d(e.x - r, e.z - r, e.x + r, e.z + r, n), S(e, t));
@@ -41576,7 +41120,7 @@ function pv({
     ((F.x = e.clientX),
       (F.y = e.clientY),
       (f -= t * 0.0062),
-      (p = hn.clamp(p + n * 0.0045, -0.15, 1.2)),
+      (p = hn.clamp(p + n * 0.0045, T?.minPitch ?? -0.15, 1.2)),
       (g = _));
   }
   let ee = (e) => {
@@ -41584,7 +41128,7 @@ function pv({
   };
   function te(e) {
     !e.metaKey && !e.ctrlKey && z.enabled &&
-      ((h = T?.steer ? hn.clamp(h * wheelZoom(e), 14, 48) : hn.clamp(h * wheelZoom(e), 3.2, 18)),
+      ((h = T?.steer && !T.maxDist ? hn.clamp(h * wheelZoom(e), 14, 48) : hn.clamp(h * wheelZoom(e), 3.2, T?.maxDist ?? 18)),
       e.preventDefault());
   }
   (e.addEventListener(`pointerdown`, I),
@@ -41671,7 +41215,14 @@ function pv({
       ae.y = Math.min(ae.y, v.y1 - e);
     } else if (r.camHit && !T) {
       let e = r.camHit(i, ae);
-      e < 1 && a(p, Math.max(1.4, e * s - 0.6));
+      if (e < 1) {
+        // A fixed minimum boom length can put the lens inside the very
+        // wall we just detected. Lift it over the traveller when backed
+        // into a corner, keeping its horizontal position on the safe side.
+        const reach = Math.max(.08, e * s - .52);
+        a(p, reach);
+        ae.y += 2.32 * (1 - hn.smoothstep(reach, .09, 1.92));
+      }
     }
     if (r.ceiling && !T) {
       const limit = Math.min(r.ceiling(o.x, o.z), r.ceiling(ae.x, ae.z));
@@ -41687,10 +41238,12 @@ function pv({
       (ae.y = Math.max(ae.y, (T ? r.floorAt(ae.x, ae.z) : u) + 0.4)),
       r.swim && (ae.y=Math.min(ae.y,r.ceiling(ae.x,ae.z)-.08)),
       C ? (x.copy(ae), (C = !1)) : x.lerp(ae, 1 - Math.exp(-e * (T ? 16 : 10))),
-      t.position.copy(x));
-    // Keep the camera on the same orbit. Only raise its target so the
-    // tree star and the traveller both fit without pushing through the deck.
-    i.y += z.lookUp * Math.min(2.8, s * 0.235);
+      // A smoothed position can cut across a wall at a sharp corner.
+      !v && !T && r.camHit && r.camHit(i, x) < 1 && x.copy(ae));
+    // Raise the target to fit the landmark without pushing through the deck.
+    i.y += z.lookUp * Math.min(2.8, x.distanceTo(i) * 0.235);
+    T?.camera?.(x, i);
+    t.position.copy(x);
     t.lookAt(i);
   }
   let z = {
@@ -41721,6 +41274,7 @@ function pv({
       return !!T;
     },
     mount(e) {
+      if (!e && T?.pose) D.clear();
       ((T = e),
         s.set(0, 0, 0),
         (c = 0),
@@ -41776,7 +41330,7 @@ function pv({
           (E = d),
           n.group.position.copy(o),
           (n.group.rotation.y = d),
-          n.update(e, { sit: 1 }),
+          n.update(e, T.pose?.() ?? { sit: 1 }),
           (k = !1),
           A && z.enabled && ((A = !1), T.onUse?.()),
           (A = !1),
@@ -41913,8 +41467,8 @@ function bv({
     x = 0,
     S = Math.PI,
     C = 0.26,
-    w = 19,
-    T = 19,
+    w = 28,
+    T = 28,
     E = -10,
     D = 0,
     O = !0,
@@ -41941,6 +41495,8 @@ function bv({
     ie = !1,
     ae = () =>
       /input|textarea|select/i.test(document.activeElement?.tagName || ``);
+  const reducedTurn = s;
+  let departure = null;
   function R(e) {
     if (!je.enabled || e.metaKey || e.ctrlKey || e.altKey || ae()) return;
     let t = e.key.toLowerCase();
@@ -42184,7 +41740,7 @@ function bv({
     if ((F.lerp(i, O ? 1 : 1 - Math.exp(-e * 8)), D - E > 2.2)) {
       let t = u + Math.PI - f * 0.18 * vv(Math.abs(d) / 8, 0, 1);
       ((S += yv(t - S) * Math.min(1, e * (0.9 + Math.abs(d) * 0.08))),
-        (C += (0.26 - C) * Math.min(1, e * 0.6)));
+        (C += (0.168 - C) * Math.min(1, e * 0.6)));
     }
     let a = w * (1 + m * 0.12) + Math.abs(d) * 0.12,
       c = Math.cos(C);
@@ -42266,7 +41822,20 @@ function bv({
     get nearby() {
       return j;
     },
+    castOff() {
+      if (!j || M || N || !je.enabled) return;
+      departure = { from: u, time: 0 };
+      j = null;
+      a(null);
+      pe?.classList.remove("on");
+      if (s) {
+        u = 0;
+        S = Math.PI;
+        O = true;
+      }
+    },
     place(e, t = u, { camYaw: r, camPitch: i, camDist: a } = {}) {
+      departure = j = null;
       (l.set(e.x, I1, e.z),
         (u = t),
         (d = 0),
@@ -42288,6 +41857,7 @@ function bv({
         F.copy(te).applyAxisAngle(gr.DEFAULT_UP, u).add(n.group.position));
     },
     drive(e, t, r) {
+      departure = j = null;
       ((D = t), (e = Math.min(Math.max(e, 0), 0.05)));
       let i = yv(r.yaw);
       r.snap && (u = i);
@@ -42311,8 +41881,8 @@ function bv({
           (x = y = b = 0),
           (_ = v = 0),
           (S = r.camYaw ?? u + Math.PI),
-          (C = 0.26),
-          (w = T = 19),
+          (C = r.camPitch ?? 0.168),
+          (w = T = r.camDist ?? 28),
           (O = !0),
           (me.pts.length = 0),
           me.last.set(1e9, 0, 0),
@@ -42356,14 +41926,27 @@ function bv({
         i = 0,
         o = 0,
         s = je.enabled && !M && !N;
-      (s &&
+      if (s) {
         ((ne.has(`w`) || ne.has(`arrowup`)) && (i += 1),
         (ne.has(`s`) || ne.has(`arrowdown`)) && --i,
         (ne.has(`a`) || ne.has(`arrowleft`)) && (r += 1),
         (ne.has(`d`) || ne.has(`arrowright`)) && --r,
         re.active && ((r -= re.x), (i -= re.y)),
-        (ne.has(`shift`) || (re.active && re.y < -0.95)) && (o = +(i > 0))),
-        (p += (vv(i, -1, 1) - p) * Math.min(1, e * 2.5)),
+        (ne.has(`shift`) || (re.active && re.y < -0.95)) && (o = +(i > 0)));
+      }
+      // One press pilots the inlet. Manual steering and throttle always win.
+      if (!s || ne.size || re.active) departure = null;
+      if (departure) {
+        const age = departure.time += e;
+        const spin = reducedTurn ? 0 : 2.2;
+        if (age < spin) {
+          u = departure.from * (1 - Lg(0, spin, age));
+          S = u + Math.PI;
+        }
+        i = .67 * Lg(spin - .25, spin + .55, age);
+        if (age - spin > 5.7) departure = null;
+      }
+      ((p += (vv(i, -1, 1) - p) * Math.min(1, e * 2.5)),
         (f += (vv(r, -1, 1) - f) * Math.min(1, e * 3.2)),
         (m += (o - m) * Math.min(1, e * (o ? 1.6 : 0.8))));
       let c = p >= 0 ? p * (mv + 28 * m) : p * hv,
@@ -42373,7 +41956,8 @@ function bv({
             : 1.25;
       d += (c - d) * (1 - Math.exp(-e * g));
       let _ = vv(Math.abs(d) / (Math.abs(d) + 5), 0, 1),
-        v = (f * (0.14 + 0.46 * _) * (d < -0.3 ? -1 : 1)) / (1 + m * 0.3);
+        // The two steerable pontoons let the ship turn at rest by the pier.
+        v = (f * (1.24 - 0.77 * _) * (d < -0.3 ? -1 : 1)) / (1 + m * 0.3);
       if (((h += (v - h) * Math.min(1, e * 2.6)), N)) {
         let t = N;
         t.t = Math.min(1, t.t + e / t.secs);
@@ -42435,7 +42019,7 @@ function bv({
         De(t),
         Oe(t));
       let b = null;
-      if (s) {
+      if (s && !departure) {
         let e = 1 / 0;
         for (let t of A) {
           let n = Math.hypot(t.zone.x - l.x, t.zone.z - l.z);
@@ -43097,10 +42681,6 @@ var { palette: Rv, accents: zv, uniforms: Bv } = eg,
     "../world/isle/index.js": () =>
       q0(() => import(`./isle-D07zEmNg.js`), [], import.meta.url),
   }),
-  Wv = Object.assign({
-    "../world/ship.js": () =>
-      q0(() => import(`./ship-ZvMDVkZ8.js`), [], import.meta.url),
-  }),
   Gv = Object.assign({
     "./artifacts.js": () =>
       q0(
@@ -43161,7 +42741,7 @@ var { palette: Rv, accents: zv, uniforms: Bv } = eg,
   ry = { pos: new q(0, 335, 418), target: new q(0, 4, 8) },
   iy = 50,
   ay = 55,
-  oy = 54,
+  oy = 58,
   sy = 58,
   cy = 58,
   ly = { walk: 5.4, run: 11.5 },
@@ -43203,6 +42783,8 @@ async function yy({
   let i = +!r,
     a = Pg(e, { quality: t }),
     { scene: o, camera: s, renderer: c } = a;
+  const N = createPeregrine(zf);
+  const orbit = createOrbit(zf, a, N, CoastUI.paused);
   ((c.info.autoReset = !1),
     (s.fov = 42),
     (s.near = 0.5),
@@ -43479,24 +43061,14 @@ ${a.trim().slice(0, 400)}`);
       Uv,
       `islands`,
       (e) =>
-        e.createIsland({ slots: j, quality: t, kit: eg, calm: r, renderer: c }),
+        e.createIsland({ THREE: zf, slots: j, quality: t, kit: eg, calm: r, renderer: c }),
       () => Fv({ slots: j, quality: t, kit: eg, hubRadius: 72 }),
     );
   ((M.docks = { home: M.docks?.home }),
     (M.docks.home = M.docks.home || Pv),
     o.add(M.group));
-  let N = await E(
-      Wv,
-      `ship`,
-      (e) => (e.default || e.createShip)(g),
-      () => Iv(g),
-    ),
-    P = M.docks.home;
-  (N.group.position.set(P.berth.pos.x, -1.4, P.berth.pos.z),
-    (N.group.rotation.y = P.berth.yaw),
-    o.add(N.group),
-    (N.group.visible = !1),
-    w.setShores?.(M.shores || []),
+  let P = M.docks.home;
+  (w.setShores?.(M.shores || []),
     M.shoreField && w.setShoreField?.(M.shoreField),
     D.push(...M.colliders),
     y());
@@ -43549,6 +43121,7 @@ ${a.trim().slice(0, 400)}`);
   );
   (L &&
     (o.add(L.group),
+    w.shadeIslets?.(L.group),
     (L.group.visible = !1),
     w.farCoast && (w.farCoast.visible = !1)),
     y(),
@@ -43581,8 +43154,6 @@ ${a.trim().slice(0, 400)}`);
     T1.uDir.value[j].set(Math.sin(slot.rad), Math.cos(slot.rad));
     T1.uAcc.value[j].set(slot.accent);
   }
-  M.tree.group.visible = M.star.group.visible = true;
-  M.star.setLit(1, 0, 0);
 
   let de = new bu(0xffffff, 420, 170, 1.6);
   (de.position.set(0, 48, 52), o.add(de));
@@ -43705,18 +43276,44 @@ ${a.trim().slice(0, 400)}`);
       },
       t = we.sled?.at;
     Object.assign(De, {
+      atlas: {
+        pos: new q(starChart.x, 0, starChart.z + 3.85),
+        yaw: Math.PI,
+        accent: Rv.cyan,
+        title: "Star atlas",
+      },
+      rail: {
+        pos: new q(skyStation.x, 0, skyStation.z),
+        yaw: skyStation.yaw,
+        camDist: skyStation.camDist,
+        accent: Rv.cyan,
+        title: "Sky rail",
+      },
       tree: {
         pos: new q(0, 0, 44),
         yaw: Math.PI,
         accent: Ce,
-        title: `The great tree`,
+        title: "Orbital observatory",
       },
-      lake: { ...e($1, 128), accent: Ce, title: `Frozen lake` },
+      carousel: {
+        pos: new q(we.carousel.at.x, 0, we.carousel.at.z + 7.98),
+        yaw: Math.PI, camDist: 6.2, accent: Rv.cyan, title: "Hover carousel",
+      },
+      wheel: {
+        pos: new q(we.wheel.at.x, 0, we.wheel.at.z),
+        yaw: we.wheel.yaw + Math.PI, camDist: 8, accent: Ce, title: "Sky wheel",
+      },
+      train: {
+        pos: new q(we.train.stops[0].on.x, 0, we.train.stops[0].on.z),
+        yaw: we.train.stops[0].a + Math.PI, accent: Rv.cyan, title: "Harbour tram",
+      },
+      lake: { ...e($1, 128), accent: Ce, title: "Ice skating" },
       village: { ...e(t0, 126), accent: Ce, title: `Village` },
       fair: { ...e(n0, 122), accent: Ce, title: `Fairground` },
       mountain: t
         ? {
             pos: new q(t.x, 0, t.z),
+            camDist: 11.5,
             yaw: Math.atan2(e0.x - t.x, e0.z - t.z),
             accent: Ce,
             title: `Sled mountain`,
@@ -43790,9 +43387,7 @@ ${a.trim().slice(0, 400)}`);
     });
   ((H.enabled = !1),
     H.setTouchVisible(!1),
-    H.setDocks(ke),
-    H.place(P.berth.pos, P.berth.yaw),
-    (N.group.visible = !1));
+    H.setDocks(ke));
   function Ae() {
     ((N.helm || N.group).add(ye.group),
       ye.group.position.set(0, 0, 0),
@@ -43806,7 +43401,7 @@ ${a.trim().slice(0, 400)}`);
     const mainland = t === "copley" && Ie;
     B.setArea(spot?.area || mainland || be, { camBox: null, pace: ly });
     B.setInteractables(
-      spot ? [...Se.filter((a) => a.dock === t),...book.plan.places] : mainland ? ze : Ee,
+      spot ? [...Se.filter((a) => a.dock === t), ...book.plan.places, ...residents.points(spot.id, book.plan.id)] : mainland ? ze : Ee,
     );
     B.teleport(e.land.pos, e.land.yaw, {
       camPitch: spot ? 0.09 : 0.36,
@@ -43881,12 +43476,12 @@ ${a.trim().slice(0, 400)}`);
     book.enter(spot);
     const area = spot?.area || be;
     B.setArea(area, { camBox: null, pace: ly });
-    B.setInteractables(spot ? [...Se.filter((a) => a.dock === dockId),...book.plan.places] : Ee);
+    B.setInteractables(spot ? [...Se.filter((a) => a.dock === dockId), ...book.plan.places, ...residents.points(spot.id, book.plan.id)] : Ee);
     const n = t.pos.clone();
     area.resolve(n, 0.4);
     B.teleport(n, t.yaw, {
-      camPitch: spot ? 0.015 : ["home", "tree", "mountain"].includes(e) ? 0.08 : 0.16,
-      camDist: spot ? 5.1 : e === "home" ? Ig(8.5, 13, We()) : 8.5,
+      camPitch: spot ? 0.015 : ["home", "tree", "atlas", "mountain"].includes(e) ? 0.08 : 0.16,
+      camDist: spot ? 5.1 : e === "home" ? Ig(8.5, 13, We()) : t.camDist ?? 8.5,
     });
     ((B.enabled = !0),
       B.setTouchVisible(!0),
@@ -43909,9 +43504,13 @@ ${a.trim().slice(0, 400)}`);
         seat: (t) => e.seat(t),
         yaw: () => e.yaw,
         steer: e.steer,
+        pose: e.pose,
+        camera: e.camera,
         dist: e.dist,
         pitch: e.pitch,
         side: e.side || 0,
+        minPitch: e.minPitch,
+        maxDist: e.maxDist,
         head: e.head,
         label: e.off,
         accentCss: vy(Ce),
@@ -44024,14 +43623,20 @@ ${a.trim().slice(0, 400)}`);
 
   let firstFrame = true;
   let Ye = { v: 0, to: 0, rate: 1, waiting: [], zoom: 0 };
-  function Xe(e, t, n = null) {
-    return new Promise((r) => {
-      (e > 0
-        ? (Ye.v === 0 && (!firstFrame && a.hold(), (Ye.zoom = 0)), (Ye.v = Ye.to = 1))
-        : ((Ye.to = 0), (Ye.rate = firstFrame || r ? 1e5 : 1 / Math.max(0.01, t))),
-        Ye.waiting.push(() => {
-          (n?.(), r());
-        }));
+  function Xe(cover, seconds, onFinish = null) {
+    return new Promise((done) => {
+      if (cover > 0) {
+        if (Ye.v === 0 && !firstFrame) a.hold();
+        Ye.zoom = 0;
+        Ye.v = Ye.to = 1;
+      } else {
+        Ye.to = 0;
+        Ye.rate = firstFrame || r ? 1e5 : 1 / Math.max(0.01, seconds);
+      }
+      Ye.waiting.push(() => {
+        onFinish?.();
+        done();
+      });
     });
   }
   function Ze(e) {
@@ -44100,6 +43705,23 @@ ${a.trim().slice(0, 400)}`);
   });
 
   const whale = skyRide(zf, o, r, M.group);
+  const homeSea = { id: "home", x: 0, z: 0 };
+  const promenade = winterHarbour({
+    T: zf, scene: o, state: W, area: be, reduced: r, slots: Yv,
+    currentRoom: () => et.current?.id,
+    board: ride => m.ride(ride),
+    visit: async id => {
+      await m.travel(id);
+      if (f[id]) await m.enter(id);
+    },
+    notify: text => h.toast(text, W.now),
+  });
+  Ee.push(...promenade.points);
+  const updateLife = oceanLife({
+    T: zf, scene: o, spots: coast.spots, reduced: r, seaHeight: H1,
+    state: W, ship: N, sail: H, seaArea: V, waves: W1, channel: dy,
+    notify: (text) => h.toast(text, W.now),
+  });
   const book = journal({
     T: zf, spots: coast.spots, scene: o, stage: a, actor: ye,
     state: W, player: B, camera: s, reduced: r,
@@ -44107,6 +43729,13 @@ ${a.trim().slice(0, 400)}`);
     move: changeFloor,
     fly: () => m.ride(whale, W.dockedAt),
   });
+  const elevator = arenaLift(zf,coast.spots.heavens,s,ye);
+  const scope = observationScope({ camera:s,site:coast.spots.heavens,state:W,walker:B,reduced:r });
+  const residents = createResidents({
+    T: zf, scene: o, player: B, camera: s, spots: coast.spots, state: W, book, reduced: r,
+    notify: text => h.toast(text, W.now),
+  });
+  Ee.push(...residents.points("home"));
   function placeOnFloor(spot, id, x, z, yaw) {
     const level = spot.plans[id];
     book.enter(spot, id);
@@ -44115,12 +43744,12 @@ ${a.trim().slice(0, 400)}`);
       pace: level.area.swim ? { walk: 4.8, run: 8.4 } : ly,
     });
     const board = id === "ground" ? Se.filter(d => d.dock === spot.id) : [];
-    B.setInteractables(board.concat(level.places));
+    B.setInteractables(board.concat(level.places, residents.points(spot.id, id)));
     const dest = new q(spot.x + x, level.base, spot.z + z);
     level.area.resolve(dest, 0.36);
     B.teleport(dest, yaw, {
       camDist: level.area.swim ? 4.7 : id === "bridge" ? 3.35 : 4.5,
-      camPitch: 0.1,
+      camPitch: id === "roof" ? 0.185 : 0.1,
     });
     if (level.area.swim) B.position.y = level.base + 1.5;
     B.enabled = true;
@@ -44132,14 +43761,76 @@ ${a.trim().slice(0, 400)}`);
     if (!spot?.plans[id] || W.mode !== "walk" || W.riding || W.busy) return;
     W.busy = true;
     B.enabled = false;
-    await Xe(0.8, 0.16);
-    placeOnFloor(spot, id, x, z, yaw);
-    await Xe(0, 0.42);
-    W.busy = false;
+    try {
+      await Xe(0.8, 0.16);
+      if (spot.id === "heavens" && !r && book.plan.base !== spot.plans[id].base) {
+        B.setTouchVisible(false);
+        h.prompt(null);
+        const ride = elevator.start(book.plan.base, spot.plans[id].base, id);
+        await Xe(0, .24);
+        await ride;
+        await Xe(.8, .12);
+        elevator.end();
+      }
+      placeOnFloor(spot, id, x, z, yaw);
+    } finally {
+      elevator.end();
+      B.enabled = true;
+      B.setTouchVisible(true);
+      await Xe(0, 0.42);
+      W.busy = false;
+    }
   }
   // A real camera move from open water. Ease out above the jetty, then
   // match the walk camera exactly to prevent a cut on the last frame.
+  const flight = createLaunch({
+    T: zf, orbit, ship: N, actor: ye, scene: o, camera: s, sail: H,
+    audio: p, water: H1, fitFov: Ge, seaFov: oy, helm: Ae,
+  });
   let arrival;
+  const pierActions = document.getElementById("at-pier");
+  let landfall = null;
+  function sailOut() {
+    if (pierActions.hidden || W.mode !== "sail" || W.busy || !H.nearby) return;
+    H.castOff();
+    landfall = null;
+    pierActions.hidden = true;
+    W.sailAt = W.now;
+    e.focus({preventScroll:true});
+    p.tick();
+  }
+  document.getElementById("cast-off").onclick = sailOut;
+  document.getElementById("go-ashore").onclick = () => {
+    if (!pierActions.hidden && H.nearby) {
+      pierActions.hidden = true;
+      e.focus({preventScroll:true});
+      m.dock(H.nearby.id);
+    }
+  };
+  function handOver(skipping = false) {
+    if (skipping) flight.update(flight.finish, 0, W.now, true);
+    flight.end();
+    arrival = null;
+    h.skip(false);
+    je();
+    W.arrivedAt = W.now;
+    H.update(0, W.now);
+    Ue.release(H.cameraPose().target);
+  }
+  function launch(id) {
+    const skip = r || CoastUI.paused();
+    landfall = id;
+    document.querySelector("#go-ashore span").textContent =
+      "Dock at " + (coast.spots[id]?.title ?? "Winter Harbour");
+    W.mode = "transition";
+    W.arrivedAt = W.dockedAt = null;
+    B.enabled = H.enabled = false;
+    B.setTouchVisible(false);
+    H.setTouchVisible(false);
+    flight.begin(M.docks[id], coast.spots[id]?.title ?? "Winter Harbour", skip, id);
+    arrival = { rocket: true, begin: 0 };
+    if (skip) handOver(true);
+  }
   function land() {
     W.mode = "walk";
     B.enabled = true;
@@ -44152,7 +43843,7 @@ ${a.trim().slice(0, 400)}`);
     arrival = null;
   }
   function descent(dt) {
-    if (!arrival) return;
+    if (!arrival || arrival.rocket) return;
     const f = arrival;
     const t = Fg((W.tt - f.begin) / f.duration);
     // Smooth acceleration above the horizon and a long, quiet deceleration.
@@ -44172,14 +43863,14 @@ ${a.trim().slice(0, 400)}`);
     if (r || !(island || id === "home")) return false;
     const tower = id === "heavens";
     const { position: end, target: look } = B.cameraPose();
-    const distance = tower ? 209 : island ? 48 : 138;
+    const distance = tower ? 980 : island ? 48 : 138;
     const start = new q(
-      look.x + (tower ? 57 : island ? -12 : -87),
-      tower ? 84 : island ? 17 : 83,
+      look.x + (tower ? 260 : island ? -12 : -87),
+      tower ? 431 : island ? 17 : 83,
       look.z + distance,
     );
     const aim = island
-      ? new q(island.x, tower ? 68 : 5, island.z)
+      ? new q(island.x, tower ? 462 : 5, island.z)
       : new q(0, 28, 4);
     arrival = {
       target: new q(),
@@ -44189,9 +43880,9 @@ ${a.trim().slice(0, 400)}`);
       end,
       look,
       aim,
-      arc: tower ? -22 : island ? 5 : 22,
+      arc: tower ? -66 : island ? 5 : 22,
       drop: island ? 1 : 14,
-      fov: tower ? 57 : 51,
+      fov: tower ? 56 : 51,
       last: island ? 62 : walkingFov(),
     };
     W.mode = "transition";
@@ -44304,7 +43995,7 @@ ${a.trim().slice(0, 400)}`);
         Ue.flyTo(Ke(ry.pos, ry.target), ry.target, 1.8))
       : ct() && (h.hidePanel(), h.showBack(!1));
   }),
-    (m.start = (id = "home", ride = false) => {
+    (m.start = (id = "home", ride = false, fromOrbit = false) => {
       if (W.started) return;
       if (!De[id] && !(id === "copley" && F)) id = "home";
       W.started = true;
@@ -44316,6 +44007,9 @@ ${a.trim().slice(0, 400)}`);
       o.fog.density = w.fog.density;
       o.fog.color.set(w.fog.color);
       o.background.copy(o.fog.color);
+      if (fromOrbit && (id === "home" || coast.spots[id])) return launch(id);
+      orbit.detach();
+      H.showWake(true);
       if (id === "copley") {
         je(id);
         W.arrivedAt = W.now;
@@ -44332,7 +44026,8 @@ ${a.trim().slice(0, 400)}`);
       }
     }),
     (m.skip = () => {
-      if (arrival) land();
+      if (arrival?.rocket) handOver(true);
+      else if (arrival) land();
     }));
   // Pause the world behind the title. Keep the WebGL context, compiled
   // programs and room cache alive for the visitor's next destination.
@@ -44345,6 +44040,9 @@ ${a.trim().slice(0, 400)}`);
     Ue.release();
     Pe();
     book.leave();
+    if (arrival?.rocket) flight.end();
+    pierActions.hidden = true;
+    landfall = null;
     arrival = lens = null;
     B.enabled = H.enabled = false;
     B.setTouchVisible(false);
@@ -44371,8 +44069,13 @@ ${a.trim().slice(0, 400)}`);
     h.exploreHint(0);
     h.setNavActive(null);
     CoastUI.bearings(null);
+    o.add(ye.group);
+    ye.group.visible = false;
+    H.showWake(false);
+    h.skip(false);
     firstFrame = true;
     CoastUI.title();
+    orbit.resume();
   };
   let ut = new q(),
     dt = new gn();
@@ -44532,7 +44235,7 @@ ${a.trim().slice(0, 400)}`);
       let e = Pe(),
         t = new q(e.x, 0, e.z);
       (be.resolve(t, 0.4),
-        B.teleport(t, e.yaw, { camPitch: 0.24, camDist: 8.5 }),
+        B.teleport(t, e.yaw, { camPitch: e.camPitch ?? 0.24, camDist: e.camDist ?? 8.5 }),
         (B.enabled = !0),
         (W.walkAt = W.now),
         await Xe(0, 0.5),
@@ -44612,7 +44315,7 @@ ${a.trim().slice(0, 400)}`);
   for (let [e, t] of [
     [`tree`, 108],
     [`lake`, 6],
-    [`mountain`, 50],
+    [`mountain`, 88],
     [`village`, 14],
     [`fair`, 32],
     [`home`, 16],
@@ -44674,7 +44377,19 @@ ${a.trim().slice(0, 400)}`);
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       let t = e.key;
       if(book.plan?.area.swim && t.toLowerCase()==="c")return;
-      if (W.riding===whale && t==="Escape") {m.getOff();return;}
+      if (t === " " && !pierActions.hidden) {
+        e.preventDefault();
+        sailOut();
+        return;
+      }
+      if (elevator.active) {
+        if (t === " " || t === "Escape") {
+          e.preventDefault();
+          elevator.skip();
+        }
+        return;
+      }
+      if ((W.riding===whale || W.riding?.steer) && t==="Escape") {m.getOff();return;}
       if (/^[789]$/.test(t))
         m.travel(["baratie", "blue", "heavens"][Number(t) - 7]);
       W.mode === `transition` && (t === ` ` || t === `Escape`)
@@ -44739,7 +44454,16 @@ ${a.trim().slice(0, 400)}`);
     Bv.uTime.value = W.now;
     let { now: n, tt: u } = W;
     Ze(t);
+    if (arrival?.rocket) {
+      flight.update(u, t, n);
+      if (u < flight.transfer) {
+        h.skip(u > 0.4);
+        return;
+      }
+      if (u >= flight.finish) handOver();
+    }
     let d = W.mode === `interior`;
+    residents.tick(t);
     if (W.mode === `walk` || d) {
       (W.riding && W.riding.update(t, n) && m.getOff(),
         W.driving
@@ -44763,6 +44487,7 @@ ${a.trim().slice(0, 400)}`);
     } else if (W.mode === `sail`) {
       (H.update(t, n),
         ye.update(t, { speed: 0, grounded: !0, vy: 0, height: 0 }));
+      p.motion(0,H.speed,flight.splash);
       Ut(Ge(oy));
     } else
       W.mode === `map` || W.mode === `fly`
@@ -44771,9 +44496,21 @@ ${a.trim().slice(0, 400)}`);
           ye.update(t, { speed: 0 }),
           Ut(lens ? Ig(lens.from, Ge(lens.fov), Lg(0, lens.seconds, W.now - lens.time)) : Ge(42)))
         : descent(t);
+    if (elevator.active) elevator.update(t);
+    if (scope.active) scope.frame(t);
     book.tick(n,t);
+    const outdoors = !d && !book.plan?.area.swim;
+    // The open sea is independent of the winter terrain's draw distance.
+    // Derive visibility from this view, including the very first frame
+    // after using a lift, leaving the reef, or restoring an outdoor camera.
+    w.group.visible = outdoors;
+    updateLife(n, s, outdoors);
+    promenade.tick(n, t, outdoors && (scope.viewingHarbour || Math.hypot(s.position.x, s.position.z) < 620));
     whale.dial(s.position, n);
-    if (W.riding!==whale) whale.migrate(W.mode==="walk" ? book.spot : null,book.plan,n);
+    if (W.riding !== whale) {
+      const near = W.dockedAt === "home" ? homeSea : book.spot;
+      whale.migrate(W.mode === "walk" ? near : null, book.plan, n);
+    }
     if ((s.updateMatrixWorld(), d || book.plan?.area.swim))
       ((a.bloom.strength = 0.55),
         (a.bloom.threshold = 0.88),
@@ -44794,7 +44531,10 @@ ${a.trim().slice(0, 400)}`);
       }
       {
         T1.uNear.value = +(W.mode === "walk");
-        const r = 1 - Lg(320, 560, Math.hypot(s.position.x, s.position.z));
+        const range = Math.hypot(s.position.x, s.position.z);
+        const r = 1 - Lg(320, 560, range);
+        W.inland = !scope.viewingHarbour && range > (W.inland ? 710 : 750);
+        ee.visible = !W.inland;
         (W.winter === r || ((W.winter = r), _e(0, r, 1)),
           Yv.forEach((r, i) => {
             if (
@@ -44843,13 +44583,9 @@ ${a.trim().slice(0, 400)}`);
             (console.warn(`[world] mainland.update threw`, e),
               (F.update = null));
           }
-        // Keep the island present through the map takeoff and landing.
-        // The distant group never appears just because the mode changed.
-        const range = Math.hypot(s.position.x, s.position.z);
-        const i = range > (W.inland ? 710 : 750);
         coast.update(s, fe.sun, c);
         if (w.sky) {
-          w.sky.uAurora.value = r * (arrival ? 0.9 : 0.47);
+          w.sky.uAurora.value = r * (arrival ? 1.08 : 0.86);
           const regions = w.sky.uRegion.value;
           for (const key of ["baratie","blue","heavens"]) {
             const site = coast.spots[key];
@@ -44857,9 +44593,7 @@ ${a.trim().slice(0, 400)}`);
             regions[key==="baratie"?"x":key==="blue"?"y":"z"] = 1-Lg(165,315,range);
           }
         }
-        if (
-          (i !== !!W.inland && ((W.inland = i), (ee.visible = !i)), L?.update)
-        )
+        if (L?.update)
           try {
             L.update(n, t);
           } catch (e) {
@@ -44879,6 +44613,10 @@ ${a.trim().slice(0, 400)}`);
       s,
       coast.spots,
     );
+    if (W.mode !== "transition" && (W.mode !== "sail" || W.busy ||
+        H.nearby?.id !== landfall || Math.abs(H.speed) > .25 || Math.cos(H.yaw) > -.995))
+      landfall = null;
+    pierActions.hidden = !(landfall && W.mode === "sail" && W.now - W.arrivedAt > .12);
     let f = W.arrivedAt == null ? -1 : n - W.arrivedAt,
       g = f < 0 ? 0 : r ? 1 : Rg.outCubic(Q(0.16, 1.08, f));
     (h.chrome(g),
@@ -44907,7 +44645,9 @@ ${a.trim().slice(0, 400)}`);
         h.setHelp(
           Kt
             ? `Joystick to sail · Drag to look · Sail to a glowing dock`
-            : `W / S throttle · A / D steer · Shift boost · Drag to look · M map · H harbour`,
+            : H.nearby
+              ? "E to dock · S to back out · A / D to turn · W to sail"
+              : "W / S throttle · A / D steer · Shift boost · Drag to look · M map · H harbour",
         ));
     } else if (W.mode === `walk`) {
       let e = W.walkAt == null ? 0 : n - W.walkAt;
@@ -44920,9 +44660,9 @@ ${a.trim().slice(0, 400)}`);
             )
           : W.riding
             ? h.setHelp(
-                Kt
+                W.riding.help?.(Kt) ?? (Kt
                   ? W.riding===whale ? "Joystick to fly · Drag to look · Tap Use to land" : `Drag to look around`
-                  : W.riding===whale ? "W / S altitude · A / D speed · Drag to look · E to land" : `Drag to look around · E to get off`,
+                  : W.riding===whale ? "W / S altitude · A / D speed · Drag to look · E to land" : `Drag to look around · E to get off`),
               )
             : coast.spots[W.dockedAt]
               ? h.setHelp(
@@ -44958,7 +44698,8 @@ ${a.trim().slice(0, 400)}`);
           ? coast.spots[W.dockedAt].title +
               " · " +
               coast.spots[W.dockedAt].series
-          : F && s.position.z > 260 && (W.mode === "walk" || W.mode === "sail")
+          : F && s.position.z > 260 && Math.abs(s.position.x - uy.x) < 400 &&
+              (W.mode === "walk" || W.mode === "sail")
             ? F.credit
             : null,
       ),
@@ -44967,7 +44708,8 @@ ${a.trim().slice(0, 400)}`);
   let Kt = window.matchMedia(`(pointer: coarse)`).matches;
   function qt() {
     c.info.reset();
-    a.render();
+    if (arrival?.rocket) flight.render(W.tt, a);
+    else a.render();
     if (firstFrame && W.started && !et.busy && !a.held) {
       firstFrame = false;
       CoastUI.present();
@@ -45044,6 +44786,7 @@ ${a.trim().slice(0, 400)}`);
     renderer: c,
     stage: a,
     journal:book,
+    residents,
     SLOTS: Yv,
     player: B,
     stickman: ye,
@@ -45056,6 +44799,7 @@ ${a.trim().slice(0, 400)}`);
     spots: De,
     sail: H,
     ship: N,
+    orbit,
     islands: M,
     sea: w,
     seaArea: V,
@@ -45276,7 +45020,7 @@ var Sy = new URLSearchParams(location.search),
 function jy() {
   try {
     return !!Ny.getContext("webgl2", {
-      alpha: true, antialias: false, stencil: false, powerPreference: "high-performance",
+      alpha: true, antialias: Ay !== "low", stencil: false, powerPreference: "high-performance",
     });
   } catch {
     return !1;
@@ -45399,7 +45143,6 @@ export {
   a0 as _,
   y as _n,
   Oc as _t,
-  T0 as a,
   Tc as an,
   Cs as at,
   u0 as b,
@@ -45421,7 +45164,6 @@ export {
   t0 as h,
   Hc as hn,
   ps as ht,
-  O0 as i,
   Ic as in,
   rs as it,
   H1 as j,
