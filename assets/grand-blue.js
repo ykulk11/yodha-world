@@ -1,5 +1,6 @@
 // An open, two-storey Izu dive shop. The pier, sea and beach belong to the island.
 // +Z faces the shore. A clear aisle runs from the boardwalk to the rear courtyard.
+import { buildCampus, visitCampus } from "./grand-blue-campus.js";
 const white = 0xfffae8,
   cream = 0xf0e5c9,
   pale = 0xbadedd,
@@ -28,6 +29,7 @@ export function build(k) {
   skiff(k);
   club(k);
   rentals(k);
+  buildCampus(k, lifeRing);
 }
 
 function pot(k, x, z, y = 0.06, size = 1) {
@@ -170,7 +172,27 @@ function shell(k) {
   for (const s of sides) {
     // Seaward folding doors are slid to each side. The tall windows
     // along both side walls are open, so the sea is visible from inside.
-    wall(s * 11.75, -0.35, 0.42, 15.55);
+    // Two side aisles lead through the old sliding windows to the wings.
+    const sidePanels = [
+      [-4.066, 8.09],
+      [5.4, 3.776],
+    ];
+    for (const [z, span] of sidePanels) {
+      wall(s * 11.75, z, 0.46, span);
+      box(s * 11.75, 0.56, z, 0.36, 1.12, span, blue);
+      box(s * 11.75, 1.16, z, 0.55, 0.156, span, oak);
+    }
+    sign(
+      s < 0 ? "AQUARIUM" : "LOOKOUT",
+      s * 11.526,
+      4.032,
+      1.63,
+      3.51,
+      0.561,
+      white,
+      s < 0 ? sea : blue,
+      (-s * Math.PI) / 2,
+    );
     wall(s * 8.14, 7.25, 7.52, 0.4);
     wall(s * 7.43, -8, 9.02, 0.4);
     box(s * 7.43, 2.44, -8, 9.02, 4.88, 0.32, cream);
@@ -180,14 +202,12 @@ function shell(k) {
     for (let i = 0; i < 5; i++) {
       box(s * (4.42 + i * 1.825), 2.53, 7.25, 0.096, 2.9, 0.14, white);
     }
-    box(s * 11.75, 0.56, -0.34, 0.36, 1.12, 15.58, blue);
-    box(s * 11.75, 1.16, -0.34, 0.55, 0.156, 15.63, oak);
     box(s * 11.75, 4.28, -0.34, 0.4, 1.14, 15.53, cream);
     for (let z of [-8, -4.15, -0.3, 3.55, 7.25]) {
       box(s * 11.75, 2.45, z, 0.41, 4.9, 0.371, indigo);
       box(s * 11.75, 0.55, z, 0.47, 1.06, 0.43, white);
     }
-    for (let z of [-6.08, -2.22, 1.63, 5.4])
+    for (let z of [-6.08, -2.22, 5.4])
       box(s * 11.75, 2.44, z, 0.1, 2.44, 0.106, white);
     for (const [x, z] of [
       [4.4, 7.25],
@@ -762,6 +782,23 @@ export function expand(k) {
   for (const x of [3.71, 6.29])
     k.box(x, 0.49, 15.45, 0.135, 1.12, 0.135, cedar);
   k.wall(5, 15.45, 3.55, 0.21);
+  for (const s of sides) {
+    const x = s * 5;
+    k.box(x, 2.134, 15.45, 3.524, 0.724, 0.168, white);
+    k.sign(
+      s < 0 ? "←  Aquarium" : "Lookout   →",
+      x,
+      2.134,
+      15.542,
+      3.35,
+      0.602,
+      white,
+      s < 0 ? sea : blue,
+    );
+    for (const t of sides)
+      k.box(x + t * 1.29, 1.18, 15.45, 0.132, 2.36, 0.138, cedar);
+  }
+  k.wall(-5, 15.45, 3.55, 0.21);
 
   boardwalk(k, 0, -10, -59, false);
   boardwalk(k, 13, 17, 42, true);
@@ -773,6 +810,7 @@ export function expand(k) {
   k.link(0, -64, "Dive to the wreck", "reef", 0, 25, Math.PI, 3.2);
   k.link(47, 13, "Dive to the coral garden", "reef", 27.3, 14.27, -2.24, 3.2);
   k.layer("reef", "Kawana Reef", -55, 11, kawanaReef);
+  visitCampus(k);
 }
 
 function boardwalk(k, across, from, to, horizontal) {

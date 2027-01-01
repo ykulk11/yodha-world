@@ -1,0 +1,403 @@
+/* One window onto the ship. The painting underneath stays available
+   until the first GPU frame and whenever WebGL can't be started. */
+#coast[data-view="orbit"] {
+  --gold: #ffca8a;
+  --backdrop-x: 56%;
+  background: transparent;
+  --mid-x: 74%;
+  --mid-y: 42%;
+  --craft-width: min(38.2vw, 67vh);
+  --craft-height: min(25vw, 42vh);
+}
+#coast[data-view="orbit"] :is(#seascape,#weather,#whale,#landmarks,.shore-icon,.to-orbit,#waypoints),
+#coast[data-view="painting"] :is(#orbital-art,#vehicle,#star-map,.to-shore,.rocket-icon,.comet,.destination),
+.no-webgl #coast :is(#vehicle,#star-map,.destination,#pause-orbit) {display:none}
+#orbital-art {
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  object-position:var(--backdrop-x) 50%;
+  object-fit:cover;
+  pointer-events:none;
+  z-index:-3;
+}
+#craft-still {
+  position:absolute;
+  left:var(--mid-x); top:var(--mid-y);
+  width:calc(var(--craft-width) * 1.309); height:auto;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+#coast[data-view="painting"] #craft-still,
+#seascape[aria-busy] ~ #landmarks,
+#coast.in-orbit :is(#orbital-art,#craft-still) {visibility:hidden}
+.no-webgl #coast[data-view="orbit"] .voyage,
+.no-webgl #settings .preference:has(#graphics,#fps-switch) {display:none}
+#coast[data-view="orbit"]::before {
+  background:linear-gradient(180deg,#01091c8f,transparent 21%,transparent 65%,#000b20be),
+    radial-gradient(ellipse 55% 68% at 16% 63%,#00051746,transparent);
+}
+#coast[data-view="orbit"] .identity {
+  left:8.7vw; top:49%;
+  transform:translateY(-48%);
+  z-index:2; pointer-events:none;
+}
+#coast[data-view="orbit"] .identity h1 {
+  color:#fff6e6;
+  font-size:min(11.7vw,19.8vh);
+  line-height:.9;
+  text-align:left;
+  margin-left:-.035em;
+  text-shadow:0 2px 20px #02081830;
+}
+#coast .identity h1 span {position:relative;width:max-content}
+#coast svg.comet {
+  width:1.12em; height:auto; position:absolute; right:-.85em;
+  top:9%; transform:rotate(-8deg); color:#ffca8a;
+  stroke-width:1.1;
+  pointer-events:none;
+}
+#coast .comet :is(.sun-star,circle) {
+  fill:currentColor; stroke:none;
+  filter:drop-shadow(0 0 7px #ffb065);
+}
+#coast .comet .sun-star {
+  transform-origin:159px 27px;
+  animation:twinkle 4.6s ease-in-out infinite;
+}
+@keyframes twinkle {50%{transform:scale(.77);opacity:.84}}
+#coast[data-view="orbit"] .invitation {
+  flex-direction:row; justify-content:flex-start; align-items:center;
+  margin-top:clamp(28px,5.7vh,80px); gap:clamp(18px,2.4vw,48px);
+}
+#coast[data-view="orbit"] .invitation button {pointer-events:auto;margin-top:0}
+#coast[data-view="orbit"] .depart {
+  padding:0 1.48em 0 1.78em;
+  gap:1.25em;
+  background:linear-gradient(110deg,#ffd69a 5%,#ffad70);
+  box-shadow:0 0 46px #ff9b5428, inset 0 1px 0 #fff5cecb;
+  font:500 clamp(17px,1.25vw,24px)/1 Outfit,sans-serif; height:3.23em;
+  transition:transform .35s,box-shadow .35s;
+}
+#coast[data-view="orbit"] .depart svg {
+  width:1.35em; stroke-width:1.63;
+}
+#coast[data-view="orbit"] .depart:hover {
+  box-shadow:0 0 50px #ffb58059, inset 0 1px 0 #fff5ce;
+  transform:translateY(-2px);
+}
+#coast[data-view="orbit"] .depart:hover svg {transform:translate(3px,-3px)}
+#coast .mast-end {gap:clamp(12px,1.1vw,24px)}
+#coast .mast {z-index:4}
+#coast #pause-orbit {
+  min-width:40px;display:grid;place-items:center;
+}
+#coast #pause-orbit svg {stroke-width:2.2; width:20px;height:20px}
+#coast #vehicle {
+  position:absolute;
+  left:var(--mid-x); top:var(--mid-y);
+  width:var(--craft-width); height:var(--craft-height);
+  transform:translate(-50%,-50%);
+  touch-action:none; cursor:grab;
+  color:var(--paper); user-select:none;
+  z-index:1;
+}
+#vehicle:disabled {visibility:hidden}
+#coast #vehicle:active {cursor:grabbing}
+#coast .rig-label {
+  position:absolute;
+  bottom:-2%; left:55%;
+  display:flex; align-items:center; gap:.68em;
+  height:44px;
+  font:400 clamp(13px,.97vw,18px)/1 Outfit,sans-serif;
+  color:#fff7e9; white-space:nowrap; cursor:pointer;
+  transform:translateX(-50%);
+  text-shadow:0 1px 4px #02071f,0 0 17px #000820;
+}
+#coast .rig-label::before {
+  content:""; position:absolute; z-index:-1; inset:0 -25px;
+  background:radial-gradient(ellipse,#000a20bd 16%,transparent 72%);
+  filter:blur(4px);
+}
+#coast .rig-label i {width:1px;height:1em;background:#ffecd694}
+#coast .rig-label svg {width:1.65em; height:auto}
+#coast #toggle-rig {padding-block:4px; border-bottom:1px solid #fff2;}
+#coast #vehicle:is(:hover,:focus-visible) #toggle-rig {border-color:var(--gold);color:#ffdcaa}
+#coast #vehicle:focus-visible {outline-offset:0;outline:1.5px dashed #ffdfb7b5;border-radius:50%}
+#coast #vehicle:active .rig-label {opacity:.35}
+#coast #star-map {
+  position:absolute; z-index:2;
+  top:50%; left:var(--backdrop-x);
+  width:max(100vw,177.6833vh);
+  aspect-ratio:1672/941;
+  transform:translate(calc(-1 * var(--backdrop-x)),-50%);
+  pointer-events:none;
+}
+#coast #star-map button {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  width:44px;height:44px;
+  display:grid; place-items:center;
+  pointer-events:auto;
+}
+#star-map button::before,#star-map button::after {
+  content:""; position:absolute;
+  width:7px;height:7px;
+  border-radius:100%;
+  background:#edffff; box-shadow:0 0 8px #00d0ff,0 0 16px #19a9ff;
+}
+#star-map button::after {
+  width:18px;height:18px;
+  background:transparent;
+  border:1px solid #d0f0ffbe;
+  box-shadow:0 0 6px #5ddfff9b;
+  transition:transform .4s;
+}
+#star-map button[aria-pressed="true"]::before {background:#fff2d3; box-shadow:0 0 6px 3px #ffb35f,0 0 20px 7px #fc7648}
+#star-map button[aria-pressed="true"]::after {
+  border:1px solid var(--gold);
+  box-shadow:0 0 12px #ffb877;
+  animation:ping-site 3s infinite ease-out;
+}
+@keyframes ping-site {0%{transform:scale(.8)}75%,100%{transform:scale(2.1);opacity:0}}
+#star-map button:hover::after {transform:scale(1.25)}
+#star-map button span {
+  position:absolute; bottom:100%; left:50%; transform:translate(-50%,5px);
+  width:max-content;opacity:0;pointer-events:none;
+  font:400 15px Outfit,sans-serif;
+  color:#fff4da;
+  padding:6px 12px;border-radius:5px; background:#06142ae3;
+  transition:transform .2s,opacity .2s;
+}
+#star-map button:is(:hover,:focus-visible) span {transform:translate(-50%);opacity:1}
+#coast .shore {z-index:3}
+#coast .shore-end,#coast #view-switch,#coast .shore .guide-link {display:flex;align-items:center;gap:9px;}
+#coast .shore-end {gap:clamp(18px,2.1vw,55px);}
+#coast .shore-end button {font-weight:400; color:inherit;white-space:nowrap}
+#coast .shore-end :is(.guide-link,#view-switch) svg {width:1.3em;height:1.3em;}
+#coast[data-view="orbit"] .location {width:clamp(176px,14vw,280px)}
+#coast[data-view="orbit"] #scene-name {padding:0; font-size:clamp(25px,2vw,44px)}
+.destination,.flight-phase {
+  font:400 clamp(10px,.72vw,15px)/1 Outfit,sans-serif;
+  margin:0 -.2em 6px 0;
+  color:var(--gold,#ffd49e); text-transform:uppercase;
+  letter-spacing:.22em;
+}
+#coast.paused *:not(.incoming),#coast.paused *::before,#coast.paused *::after {animation-play-state:paused!important}
+#coast.paused #starlight {display:none}
+#coast[inert] :is(#vehicle,#star-map) {opacity:0}
+#coast[inert]:not(.in-orbit) #orbital-art {visibility:visible}
+#flight {
+  color:var(--paper); position:fixed; bottom:max(32px,env(safe-area-inset-bottom)); left:var(--edge);
+  z-index:12; pointer-events:none; width:min(46vw,300px); text-shadow:0 1px 8px #000b20;
+}
+#flight::before {
+  content:"";position:absolute;z-index:-1;inset:-65px -94px -64px calc(-1 * var(--edge));
+  background:radial-gradient(ellipse at 32% 73%,#01091996,transparent 70%);
+}
+.flight-place {font:400 clamp(26px,2.4vw,41px)/1.07 Instrument,serif}
+.flight-path {
+  background:#fff5e134; height:2px; margin-top:14px;
+  overflow:hidden; border-radius:1px;
+}
+.flight-path i {display:block;height:100%;transform:scaleX(0); transform-origin:left;background:#ffcf92}
+#settings {margin-top:1.4em; padding:1em 0; border-top:1px solid #dfeeff3d;}
+#settings summary {cursor:pointer;color:var(--peach)}
+#settings .preference {display:flex;align-items:center; justify-content:space-between;gap:25px; padding:16px 0}
+#settings .preference:first-of-type {display:block}
+#settings .preference h3 {font:400 24px/1.2 Instrument,serif;margin:0}
+#settings .preference p {margin:.3em 0 0}
+#settings #graphics {display:flex;gap:3px;padding:4px;background:#020e20aa;border-radius:9px;margin-top:13px}
+#settings #graphics button {flex:1;border-radius:6px; min-height:42px}
+#settings #graphics button[aria-pressed="true"] {background:var(--paper);color:var(--night)}
+#guide #settings button[role="switch"] {
+  position: relative;
+  flex-shrink: 0;
+  width: 53px;
+  height: 30px;
+  border: 1px solid #abc6d566;
+  border-radius: 22px;
+  background: #0a1728;
+}
+#guide #settings button[role="switch"]:after {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 100%;
+  background: #c6d6e5;
+  position: absolute;
+  left: 4px;
+  transition: transform 0.25s;
+}
+#guide #settings button[aria-checked="true"] {
+  background: #96edd5;
+  border-color: #a4ffef;
+}
+#guide #settings button[aria-checked="true"]:after {
+  transform: translateX(23px);
+  background: #0b2840;
+}
+#guide #settings button[role="switch"]:after {top:4px}
+#coast #view-switch:hover,#coast .shore .guide-link:hover {color:var(--peach)}
+@media (min-aspect-ratio: 21/10) {
+  #coast #star-map {display:none}
+  #coast[data-view="orbit"] {--mid-x:67%; --mid-y:45%}
+}
+@media (max-width:1100px) {
+  #coast .shore-end {gap:17px;}
+  #coast .shore-end button {font-size:14px}
+  #coast .mast-end {gap:9px}
+  #coast .origin i,#coast .origin time {display:none}
+}
+@media (max-width:900px), (max-aspect-ratio: 6/5) {
+  #coast #star-map {display:none}
+  #coast .shore-end button {font-size:13px}
+  #coast .shore .guide-link svg,#coast #view-switch svg {width:17px}
+  #coast .mast {display:flex}
+  #coast #shortcuts {display:none}
+  #coast #contents {display:grid;place-items:center;min-width:44px}
+  #coast #vehicle .rig-label {left:54%;bottom:-15%}
+  #coast #listen {margin-inline:5px}
+}
+@media (max-aspect-ratio:1/1) {
+  #coast[data-view="orbit"] {
+    --mid-x:55%;--mid-y:46.5%;
+    --craft-width:min(77vw,54vh);--craft-height:26vh;--backdrop-x:84%;
+  }
+  #coast[data-view="orbit"]::before {
+    background:linear-gradient(180deg,#010617a3,transparent 49%,#00071b73 65%,#000719dc);
+  }
+  #coast[data-view="orbit"] .identity {position:absolute;inset:0;transform:none}
+  #coast[data-view="orbit"] .identity h1 {
+    position:absolute;left:50%;top:22%;transform:translate(-50%,-50%);
+    font-size:min(20vw,10.9vh);text-align:center;line-height:.9; width:max-content;
+    margin:0;
+  }
+  #coast[data-view="orbit"] .invitation {
+    position:absolute;top:71%;left:50%;
+    margin:0; transform:translate(-50%,-50%);gap:20px;
+  }
+  #coast[data-view="orbit"] .invitation button {height:50px; font-size:16px}
+  #coast[data-view="orbit"] #vehicle .rig-label {left:44%;bottom:-17%;font-size:13px}
+  #coast[data-view="orbit"] .waiting:not(:empty) {top:75%;margin-top:0;left:50%;transform:translateX(-50%)}
+  #coast[data-view="orbit"] .shore {bottom:max(1vh,env(safe-area-inset-bottom))}
+  #coast[data-view="orbit"] .voyage {
+    top:auto;bottom:calc(16vh - 24px);
+    left:50%;transform:translateX(-50%);
+  }
+  #coast[data-view="orbit"] #read {border:none;background:transparent;padding:0;backdrop-filter:none}
+  #coast[data-view="orbit"] #read > span,#coast[data-view="orbit"] #read span span {display:inline}
+  #coast[data-view="orbit"] .shore-end {width:100%;justify-content:space-between}
+  #coast[data-view="orbit"] .shore-end button {font-size:15px}
+  #coast[data-view="orbit"] .origin {display:none}
+  #coast[data-view="orbit"] .mast {top:max(1.5vh,env(safe-area-inset-top))}
+  #coast[data-view="orbit"] #listen span:last-child {display:inline}
+  .no-webgl #coast[data-view="orbit"] .invitation {top:66%}
+  .no-webgl #coast[data-view="orbit"] #read {
+    padding:0 22px; margin:0; background:var(--paper); color:var(--night);
+  }
+  .no-webgl #coast[data-view="orbit"] .waiting:not(:empty) {top:73%}
+}
+@media (max-width:760px) {
+  #coast .shore-end {justify-content:space-between;width:100%}
+  #coast .origin {display:none}
+  #coast .shore-end button {font-size:14px}
+  #coast[data-view="painting"] .shore {bottom:max(9px,env(safe-area-inset-bottom))}
+  #coast[data-view="painting"] .voyage {top:-36px}
+}
+@media (max-aspect-ratio:1/1) and (max-width:380px) {
+  #coast[data-view="orbit"] .depart {padding-inline:22px;gap:12px}
+  #coast[data-view="orbit"] #read {width:auto}
+  #coast[data-view="orbit"] #read span span {display:none}
+}
+@media (max-aspect-ratio:1/1) and (max-height:710px) {
+  #coast[data-view="orbit"] .invitation {top:69%}
+  #coast[data-view="orbit"] .invitation button {height:44px}
+  #coast[data-view="orbit"] .voyage {bottom:calc(17vh - 24px)}
+  #coast[data-view="orbit"] {--mid-y:45%;--craft-height:23vh}
+  #coast[data-view="orbit"] .identity h1 {font-size:min(19vw,9.8vh);top:23%}
+}
+@media (max-height:550px) and (orientation:landscape) {
+  #coast[data-view="orbit"] {--craft-width:min(43vw,76vh);--craft-height:37vh;--mid-y:43%}
+  #coast[data-view="orbit"] .identity {left:7%;top:47%}
+  #coast[data-view="orbit"] .identity h1 {font-size:min(11.6vw,18vh)}
+  #coast[data-view="orbit"] .invitation {margin-top:4vh;gap:20px}
+  #coast[data-view="orbit"] .invitation button {height:42px;font-size:14px}
+  #coast[data-view="orbit"] .depart {padding-inline:21px;gap:12px}
+  #coast .mast {top:4px}
+  #coast .sigil {width:40px}
+  #coast #vehicle .rig-label {bottom:-27%;font-size:12px}
+  #coast .shore {bottom:max(5px,env(safe-area-inset-bottom))}
+  #coast .origin {display:none}
+  #coast .shore-end {width:auto;margin-left:auto}
+  #coast .shore-end button {font-size:13px}
+  #coast .shore .voyage {left:0;top:50%;transform:translateY(-50%)}
+  #coast .destination {display:none}
+  #coast .shore #scene-name {font-size:21px}
+  #coast .shore .location {width:145px}
+  #coast #star-map {display:none}
+}
+@media (max-height:430px) and (orientation:landscape) {
+  #coast .waiting:not(:empty) {position:fixed;top:0;left:0;max-width:40vw}
+  #coast #read{padding:0;background:none;border:0}
+  #coast .shore-end button {gap:5px!important}
+  #coast .shore-end {gap:13px}
+}
+@media (prefers-reduced-motion:reduce) {
+  #coast *::before,#coast *::after {animation:none!important}
+}
+
+#coast[data-view="orbit"] #vehicle[aria-pressed="true"] .rig-label {bottom:-19%}
+@media (max-aspect-ratio: 1/1) {
+  #coast .identity h1 span {margin:auto}
+  #coast[data-view="orbit"] #vehicle[aria-pressed="true"] .rig-label {bottom:-17%}
+}
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio:3/2) and (min-height:551px) {
+  #coast[data-view="orbit"] {--backdrop-x:32%}
+  #coast #star-map {display:none}
+  #coast[data-view="orbit"]::before {
+    background:linear-gradient(180deg,#01091c8f,transparent 21%,transparent 65%,#000b20be),
+      linear-gradient(90deg,#00051768,transparent 70%);
+  }
+}
+
+/* Favour a direct, visible choice before visitors know the sailing keys. */
+#at-pier {
+  position:fixed; z-index:15;
+  bottom:max(93px, calc(env(safe-area-inset-bottom) + 88px));
+  left:50%; transform:translateX(-50%);
+  align-items:center; justify-content:center; gap:10px;
+}
+#at-pier:not([hidden]) {display:flex}
+#at-pier:not([hidden]) ~ :is(#prompt, #explore-hint, .use-btn) {display:none}
+#at-pier button {
+  background:#06152deb; color:#fff8e9;
+  font:400 15px/1 Outfit,sans-serif;
+  padding:0 17px; border-radius:35px; white-space:nowrap;
+  display:flex; align-items:center; justify-content:center;
+  min-height:46px; gap:10px; border:1px solid #fdf1cd78;
+  box-shadow:0 3px 14px #000b2129;
+}
+#at-pier #cast-off {background:#ffcb8d;color:#07182f;border-color:#fff2cb9b}
+#at-pier button:is(:hover,:focus-visible) {box-shadow:0 0 0 2px #fff4dc}
+#at-pier svg {width:20px;height:20px;fill:currentColor}
+#at-pier kbd {font:400 13px Outfit,sans-serif;border:1px solid #ffe9b669;border-radius:6px;padding:2px 6px}
+#at-pier #cast-off kbd {border-color:#50351266}
+@media (pointer:coarse), (max-width:570px) {
+  #at-pier kbd {display:none}
+  #at-pier {gap:7px;bottom:max(222px,calc(env(safe-area-inset-bottom) + 210px))}
+  #at-pier button {font-size:14px;gap:6px;min-height:44px;padding:0 14px}
+}
+@media (max-height:550px), (max-width:570px) and (pointer:fine) {
+  #at-pier {bottom:max(70px,calc(env(safe-area-inset-bottom) + 65px))}
+}
+@media (max-width:600px) and (max-height:520px) {
+  #at-pier button {font-size:13px;padding:0 10px}
+}
+#atlas-tip {
+  font-size: 15px;
+  line-height: 1.42;
+  max-width: 46ch;
+  margin: 0 0 10px;
+  color: #ccd9e7;
+}
+body #skip:not(.on) { visibility: hidden; }

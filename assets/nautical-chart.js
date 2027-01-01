@@ -7,6 +7,8 @@ const colors = { door: "#72e9fa", find: "#ffda85" };
 const names = {
   "blue/ground": [
     [0, 0, "Dive club"],
+    [-24,0,"Aquarium"],
+    [25,-3,"Rescue"],
     [0, -40, "Tide gate"],
     [36, 13, "East pier"],
     [0, 40, "Landing"],
@@ -20,7 +22,8 @@ const names = {
   "heavens/ground": [
     [-53, 24, "Lantern Row"],
     [0, 0, "Arena"],
-    [0, 40, "Landing"],
+    [42, 0, "Express"],
+    [0, 82, "Landing"],
   ],
   "heavens/dojo": [
     [0, -5, "Training mat"],
@@ -33,6 +36,7 @@ const names = {
   ],
   "baratie/ground": [
     [0, 2, "Dining ship"],
+    [-21,0,"Salon"],
     [34, 24, "Market Quay"],
     [0, 42, "Harbour"],
     [33, -18, "Lighthouse"],
@@ -40,6 +44,7 @@ const names = {
   "baratie/lantern": [[33, -15, "Lantern"]],
   "baratie/bridge": [
     [0, 5, "Helm"],
+    [-21,0,"Gallery"],
     [0, -3, "Chart room"],
   ],
 };

@@ -547,3 +547,91 @@
 @media(max-height:500px) {
   #field-note:not([hidden]) ~ #direction {top:68px;left:16px;bottom:auto;transform:none;}
 }
+
+/* Observation lift */
+body.in-lift #prompt {opacity:0!important;transition:none!important}
+body.in-lift :is(#world-guide,#local-map,#nav,#field-note,#prompt,#explore-hint,#direction,
+#label,#map-btn,#restart,#toast,#camera,#sound,.resident-caption) {
+  visibility:hidden!important;
+}
+#arena-transit:not([hidden]){
+  position:fixed;
+  z-index:42;
+  left:50%;
+  bottom:max(26px,env(safe-area-inset-bottom));
+  width:min(336px,calc(100% - 32px));
+  transform:translateX(-50%);
+  box-sizing:border-box;
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:4px 18px;
+  padding:16px 19px 17px;
+  background:#08172aeb;
+  color:#fff7de;
+  border:1px solid #ffdb9447;
+  border-radius:16px;
+  overflow:hidden;
+  pointer-events:auto;
+  box-shadow:0 6px 24px #01071840;
+}
+#arena-transit span{font-size:13px;color:#ffda8b}
+#arena-transit strong{font-size:21px;font-weight:500;font-variant-numeric:tabular-nums}
+#arena-transit i{position:absolute;bottom:0;left:0;width:100%;height:3px;background:#6de9fd;transform-origin:left}
+#arena-transit button{
+  grid-area:1 / 2 / 3; padding:11px 17px; background:#abc8ee13; color:#fff;
+  font:inherit;font-size:14px;cursor:pointer;border:1px solid #ccdafa4d;border-radius:24px;
+}
+#arena-transit button:is(:hover,:focus-visible){background:#abc8ee36}
+
+/* The eyepiece frames the live 3D view. */
+#look-through {
+  display:block; pointer-events:auto; font:inherit; cursor:pointer; margin-top:13px;
+  color:#102139; background:#ffdfa5; padding:9px 16px; border-radius:20px; border:none;
+}
+#look-through[hidden] {display:none}
+#look-through kbd {font-size:12px; padding-left:9px}
+body.at-scope > :not(#scope-view,#c){visibility:hidden!important}
+#scope-view[open]{
+  position:fixed; inset:0; margin:0; width:100vw; max-width:none; height:100dvh; max-height:none;
+  border:none; padding:0; color:#fef4df; font-family:Outfit,sans-serif; font-size:15px;
+  background:transparent; user-select:none; -webkit-user-select:none; overflow:hidden;
+}
+#scope-view::backdrop {background:transparent}
+#scope-view .eyepiece {
+  position:absolute; inset:0; cursor:grab; touch-action:none;
+  background:radial-gradient(ellipse closest-side at center,transparent 68%,#040e2082 119%,#010613ec 183%);
+}
+#scope-view .eyepiece:active{cursor:grabbing}
+#scope-view .eyepiece::before, #scope-view .eyepiece::after {
+  content:""; position:absolute; left:50%;top:50%; transform:translate(-50%,-50%); border-radius:50%;
+}
+#scope-view .eyepiece::before {
+  width:73vmin; height:73vmin; color:#fbd79a99; border:1px solid; box-shadow:0 0 0 3px #060f2218,0 0 0 160vmax #030c1e32;
+}
+#scope-view .eyepiece::after {
+  width:50px;height:50px;
+  background:linear-gradient(to right,#fff7e6 28%,transparent 28% 72%,#fff7e6 72%) 50% 50% / 100% 1px no-repeat,
+    linear-gradient(to bottom,#fff7e6 28%,transparent 28% 72%,#fff7e6 72%) 50% 50% / 1px 100% no-repeat;
+  filter:drop-shadow(0 1px 2px #070d25);
+}
+#scope-view header,#scope-view footer {position:absolute; display:flex; align-items:center;gap:12px}
+#scope-view header {top:max(18px,env(safe-area-inset-top));left:5%;right:5%;justify-content:space-between}
+#scope-view small { font:13px ui-monospace,monospace; letter-spacing:1px; text-shadow:0 1px 3px #07142f}
+#scope-view footer {
+  bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:6px;
+  background:#08172aec;border:1px solid #d3e8f340;border-radius:30px;
+}
+#scope-view button{border:none; font:inherit; border-radius:24px; white-space:nowrap; color:inherit; padding:11px 16px;background:transparent;cursor:pointer}
+#scope-view header button{background:#0a1835cc;border:1px solid #ffdf986e}
+#scope-view button:is(:hover,:focus-visible){background:#375169}
+#scope-view button[aria-pressed=true]{background:#ffe0ac;color:#0a1835}
+#scope-view label {display:flex; align-items:center; gap:12px; padding:0 10px}
+#scope-view input {accent-color:#ffdeb4; width:min(136px,24vw);height:34px;cursor:pointer}
+#scope-view output {min-width:36px; font-variant-numeric:tabular-nums;}
+@media(max-width:700px){
+  #scope-view footer{gap:1px;font-size:14px}
+  #scope-view label{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);background:#08172ae6;border-radius:22px}
+  #scope-view button {padding:12px 13px}
+}
+@media(pointer:coarse){#look-through kbd{display:none}}

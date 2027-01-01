@@ -33,46 +33,100 @@ export function islandScenes(onChange) {
     generation++;
     requested = selected;
     art.removeAttribute("aria-busy");
+    label();
   }
-  async function choose(index) {
+  const chart = get("star-map");
+  // Positions are in the coordinates of the orbital painting.
+  const lights = [[1128,737],[714,754],[831,633],[1438,605]];
+  const nodes = places.map(([,name], index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-label", "Set course for " + name);
+    button.setAttribute("aria-pressed", String(!index));
+    button.append(document.createElement("span"));
+    button.firstChild.textContent = name;
+    button.style.left = lights[index][0]/16.72 + "%";
+    button.style.top = lights[index][1]/9.41 + "%";
+    button.onclick = () => choose(index);
+    chart.append(button);
+    return button;
+  });
+  function label() {
+    const name = places[selected][1];
+    const inOrbit = coast.dataset.view === "orbit";
+    primary.firstElementChild.textContent = inOrbit ? "Launch" : selected ? "Visit " + name : "Enter my world";
+    get("scene-name").textContent = name;
+    primary.setAttribute("aria-label", inOrbit ? "Launch to " + name : primary.firstElementChild.textContent);
+    get("view-switch").lastElementChild.textContent = inOrbit ? "Shore view" : "Orbit view";
+  }
+  function choose(index) {
     if (coast.inert) return;
     onChange();
-    cancel();
     if (index === selected) return;
+    const showingShore = coast.dataset.view === "painting" || art.hasAttribute("aria-busy");
+    cancel();
     requested = index;
+    for (const set of [buttons,nodes]) {
+      set[selected].setAttribute("aria-pressed", "false");
+      set[index].setAttribute("aria-pressed", "true");
+    }
+    selected = index;
+    coast.dataset.place = places[selected][0];
+    label();
+    if (showingShore) paint();
+  }
+  // Keep the current view live until the new art has decoded. The shore
+  // paintings are only fetched on demand, including on the first visit.
+  function showShore() {
+    art.removeAttribute("aria-busy");
+    coast.dataset.view = "painting";
+    label();
+    layoutLights();
+  }
+  async function paint(){
     const request = generation;
-    const [id, name, file] = places[index];
+    const [id,,file] = places[selected];
+    const previous = art.lastElementChild;
+    if (previous?.dataset.id === id) {
+      showShore();
+      return;
+    }
     const frame = new Image();
     frame.alt = "";
+    frame.dataset.id = id;
     frame.decoding = "async";
     frame.src = "./assets/img/" + file + ".png";
     art.setAttribute("aria-busy", "true");
+    get("view-switch").lastElementChild.textContent = "Cancel preview";
     try {
       await frame.decode();
     } catch {
-      if (request === generation) cancel();
+      if (request === generation) {
+        setView("orbit");
+      }
       return;
     }
-    if (request !== generation || coast.inert) return;
-    art.removeAttribute("aria-busy");
-    const previous = art.lastElementChild;
-    art.replaceChildren(previous, frame);
-    buttons[selected].setAttribute("aria-pressed", "false");
-    buttons[index].setAttribute("aria-pressed", "true");
-    selected = index;
-    coast.dataset.place = id;
-    get("scene-name").textContent = name;
-    primary.firstElementChild.textContent = selected
-      ? "Visit " + name
-      : "Enter my world";
-    layoutLights();
-    frame.className = "current incoming";
+    if (request !== generation) return;
+    art.replaceChildren(...(previous ? [previous, frame] : [frame]));
+    frame.className = previous ? "current incoming" : "current";
+    showShore();
+    if (!previous) return;
     function discard() {
       if (art.lastElementChild === frame) previous.remove();
     }
     frame.addEventListener("animationend", discard, { once: true });
     setTimeout(discard, 820);
   }
+  function setView(view){
+    cancel();
+    onChange();
+    if (view === "painting") return paint();
+    coast.dataset.view = view;
+    label();
+  }
+  get("view-switch").onclick = () =>
+    setView(coast.dataset.view === "orbit" && !art.hasAttribute("aria-busy") ? "painting" : "orbit");
+  label();
   function move(step) {
     choose((requested + step + places.length) % places.length);
   }
@@ -118,6 +172,9 @@ export function islandScenes(onChange) {
   return {
     move,
     cancel,
+    restore() {
+      if (coast.dataset.view === "painting") paint();
+    },
     get id() {
       return places[selected][0];
     },

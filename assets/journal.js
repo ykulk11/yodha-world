@@ -4,6 +4,7 @@ import { drawChart } from "./nautical-chart.js";
 const byId = (id) => document.getElementById(id);
 const colors = { find: "#ffda8b", door: "#6ee9f7" };
 const icon = { find: "✦", door: "↕" };
+const logKey = "yodha:logbook:1";
 const touch = matchMedia("(pointer: coarse)").matches;
 const swimTip = touch
   ? "Hold ↑ or ↓ to change depth. Swim to a blue marker to surface."
@@ -65,6 +66,13 @@ export function journal({
   const images = Object.fromEntries(
     Object.keys(icon).map((type) => [type, pin(T, icon[type], colors[type])]),
   );
+  const checked = pin(T, "✓", "#a1edcb");
+  let found = {};
+  try {
+    const saved = JSON.parse(localStorage.getItem(logKey))?.found;
+    if (saved && typeof saved === "object" && !Array.isArray(saved)) found = saved;
+  } catch {}
+  const read = p => p.type === "find" && found[p.id] === true;
   const marker = new T.Vector3();
   let here = null,
     plan = null,
@@ -75,7 +83,8 @@ export function journal({
     state.mode === "walk" && !state.busy && !state.riding && here;
   function notice(label, text, seconds = 6) {
     note.firstElementChild.textContent = label;
-    note.lastElementChild.textContent = text;
+    note.querySelector("p").textContent = text;
+    byId("look-through").hidden = true;
     note.hidden = false;
     expires = state.now + seconds;
   }
@@ -93,14 +102,20 @@ export function journal({
     click();
     if (goal === p) stop();
     if (p.type === "door") return move(p.to, p.tx, p.tz, p.yaw);
+    if (!read(p)) {
+      found[p.id] = true;
+      p.sprite.material = checked;
+      try { localStorage.setItem(logKey, JSON.stringify({ found })); } catch {}
+    }
     notice(p.title, p.body, 10);
+    if (p.id === "heavens/roof/scope") byId("look-through").hidden = false;
   }
   for (const spot of Object.values(spots)) {
     for (const pl of Object.values(spot.plans)) {
       for (const point of pl.places) {
         point.onUse = () => use(point);
         const sprite = (point.sprite = new T.Sprite(
-          images[point.type],
+          read(point) ? checked : images[point.type],
         ));
         sprite.name = "Marker • " + point.label;
         sprite.visible = false;
@@ -141,7 +156,9 @@ export function journal({
     chip.querySelector("span").textContent = plan.label;
     chip.setAttribute("aria-label", "Open map · " + plan.label);
     chip.title = here.title + " · Open island map (M)";
-    if (id !== "ground")
+    // Leave the panorama unobstructed on the Sky Deck. Its map chip
+    // already shows the level, and the telescope has its own marker.
+    if (id !== "ground" && id !== "roof")
       notice(
         plan.label,
         plan.area.swim
@@ -178,7 +195,9 @@ export function journal({
   function display() {
     byId("chart-island").textContent = here.title;
     byId("chart-level").textContent = plan.label;
-    byId("chart-status").textContent = here.series;
+    const stories = logItems(here);
+    byId("chart-status").textContent =
+      here.series + " · " + stories.filter(read).length + "/" + stories.length + " stories read";
     byId("chart-clue").textContent =
       plan.id === "ground"
         ? arrivals[here.id]
@@ -189,7 +208,7 @@ export function journal({
     const rows = byId("chart-list");
     rows.replaceChildren();
     const local = plan.places.filter((p) => p.type === "door");
-    const entries = [...local, ...logItems(here)];
+    const entries = [...local, ...stories];
     const numbers = new Map();
     entries.forEach((p, i) => {
       const current = p === goal;
@@ -200,9 +219,9 @@ export function journal({
       row.style.setProperty("--key", colors[p.type]);
       tag.textContent = String(i + 1).padStart(2, "0");
       numbers.set(p, String(i + 1));
-      label.textContent = p.label;
+      label.textContent = (read(p) ? "✓ " : "") + p.label;
       desc.textContent = p.type === "find"
-        ? p.hint
+        ? read(p) ? p.body : p.hint
         : "To " + here.plans[p.to].label;
       label.append(desc);
       const use = document.createElement("strong");

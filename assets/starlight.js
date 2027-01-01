@@ -99,6 +99,7 @@ export function starlight(coast) {
   });
   coast.addEventListener("pointermove", (e) => {
     if (
+      coast.matches(".no-stars,.paused") ||
       reduced.matches ||
       !e.isPrimary ||
       e.target.closest("button,nav,footer,.mast") ||
@@ -120,7 +121,7 @@ export function starlight(coast) {
     prev = [x, y, t];
   });
   coast.addEventListener("pointerup", (e) => {
-    if (!down || !e.isPrimary) return;
+    if (coast.matches(".no-stars,.paused") || !down || !e.isPrimary) return;
     const distance = Math.hypot(down[0] - e.clientX, down[1] - e.clientY);
     down = null;
     if (distance > 10 || e.target.closest("button")) return;
@@ -146,6 +147,6 @@ export function starlight(coast) {
   });
   new MutationObserver(clear).observe(coast, {
     attributes: true,
-    attributeFilter: ["inert", "data-place"],
+    attributeFilter: ["inert", "data-place", "class", "data-view"],
   });
 }

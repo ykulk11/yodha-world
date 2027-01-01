@@ -2,10 +2,10 @@
 // we can use another part of the same landmark (e.g. a lower mountain peak).
 const lights = {
   home: [
-    ["tree", "Great tree", 967, 553, 987, 609],
-    ["village", "Village", 1135, 593],
-    ["mountain", "Sled mountain", 1141, 394, 1241, 433],
-    ["statue", "About me", 1410, 470, 1352, 455],
+    ["tree", "Orbital observatory", 970, 476, 1009, 493],
+    ["fair", "Fairground", 1136, 567],
+    ["mountain", "Sled mountain", 1603, 304, 1474, 435],
+    ["statue", "About me", 1361, 459, 1352, 455],
   ],
   baratie: [
     ["baratie/bridge", "Chart room", 1053, 397, 1134, 468],

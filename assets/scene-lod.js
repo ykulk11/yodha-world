@@ -90,16 +90,16 @@ function winterRange(name) {
   if (name === "lamps") return 138;
   if (name === "tent poles") return 200;
   if (/^(market huts|cabins|workshop)/.test(name)) return 245;
-  if (/^(people |by the fire |log seats|benches|ties|parked sleds)/.test(name))
+  if (/^(people |by the fire |lounge seats|benches|ties|parked sleds)/.test(name))
     return 105;
   if (
-    /^(snowmen|reindeer|candy canes|nutcrackers|run flags|bells)| pots$/.test(
+    /^(run flags|bells)| pots$/.test(
       name,
     )
   )
     return 155;
   if (
-    /^(parked sleigh|parcel tower|brazier|lake lanterns|village posts)/.test(
+    /^(brazier|lake lanterns|village posts)/.test(
       name,
     )
   )
@@ -164,7 +164,7 @@ export function createSceneLOD({ mainland, winter, car, slots = [], quality }) {
       addDistanceLimit(limits, mesh, 230);
     // These rides rewrite their instance matrices each tick. Their initial
     // bounds are placeholders. Smoke and fire are positioned in the shader.
-    if (/^(gondolas|carousel deer|skaters |chairs|smoke|fires)/.test(mesh.name))
+    if (/^(gondolas|carousel bikes|skaters |chairs|smoke|fires)/.test(mesh.name))
       return;
     mesh.frustumCulled = true;
     if (!mesh.isInstancedMesh) return;
@@ -176,9 +176,6 @@ export function createSceneLOD({ mainland, winter, car, slots = [], quality }) {
       });
     const range = winterRange(mesh.parent.name);
     if (range) details.push(limitInstances(mesh, range));
-    else if (mesh.name === "baubles") addDistanceLimit(limits, mesh, 195);
-    else if (mesh.parent.name === "great tree" && !mesh.name)
-      addDistanceLimit(limits, mesh, 175);
     else if (mesh.name.startsWith("pines near ")) {
       const far = mesh.parent.getObjectByName(mesh.name.replace("near", "far"));
       if (far) pines.push({ mesh, near: mesh.geometry, far: far.geometry });

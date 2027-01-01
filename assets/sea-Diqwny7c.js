@@ -1,3 +1,4 @@
+import { arenaLights, harbourLights } from "./astral-bay.js";
 import {
   A as e,
   At as t,
@@ -42,7 +43,7 @@ uniform vec3 uLightDir;
 uniform float uFogD;
 uniform float uFogH;
 uniform float uFogFar;
-uniform float uWinter;     // v8: 1 = the blue hour round the Christmas island, 0 = the golden evening of the mainland
+uniform float uWinter;     // v8: 1 = the blue hour round Winter Harbour, 0 = the golden evening of the mainland
 uniform float uAurora;
 uniform vec3 uRegion; // sunset, open lagoon, the arena at midnight
 uniform float uFrontR;     // the world is revealed out to this radius
@@ -61,7 +62,11 @@ vec3 horizonCol(float s){
   hor = mix(hor, vec3(1.2, 0.34, 0.13), smoothstep(0.88, 1.0, s) * 0.75);
   hor = mix(hor, vec3(1.2,.355,.11)+vec3(.40,.24,.07)*s, uRegion.x);
   hor = mix(hor, vec3(.37,.78,.94)+vec3(.28,.12,.02)*s, uRegion.y);
-  hor = mix(hor, vec3(.19,.033,.27)+vec3(.24,.034,.045)*s, uRegion.z);
+  // A cool horizon around the arena. Leave a ribbon of peach light under
+  // the rings instead of tinting the entire bay the same shade of magenta.
+  vec3 dusk = mix(vec3(.047,.092,.29), vec3(.24,.117,.39), s);
+  dusk = mix(dusk, vec3(.77,.198,.16), smoothstep(.86,1.,s));
+  hor = mix(hor, dusk, uRegion.z);
   if (uWinter <= 0.0) return hor;
   // winter: deep blue all round, rose and then gold where the sun has just gone
   vec3 win = mix(vec3(0.018, 0.044, 0.094), vec3(0.032, 0.078, 0.148), smoothstep(0.0, 0.6, s));
@@ -69,7 +74,10 @@ vec3 horizonCol(float s){
   win = mix(win, vec3(.54, .13, .105), smoothstep(0.93, 1.0, s) * 0.72);
   return mix(hor, win, uWinter);
 }
-float sunSide(vec3 dir){ return dot(normalize(dir.xz + vec2(1e-5)), normalize(uSunDir.xz)) * 0.5 + 0.5; }
+// At the roof and on the map a ray can point straight down. Avoid both
+// normalize(0) and a negative base to pow() from roundoff at the poles.
+vec2 horizontal(vec2 v){ return v * inversesqrt(max(dot(v,v),1.e-8)); }
+float sunSide(vec3 dir){ return clamp(dot(horizontal(dir.xz), normalize(uSunDir.xz)) * .5 + .5, 0., 1.); }
 vec3 skyGrad(vec3 dir){
   float e = max(dir.y, 0.0);
   float s = sunSide(dir);
@@ -77,7 +85,7 @@ vec3 skyGrad(vec3 dir){
   vec3 mid = mix(vec3(0.018, 0.08, 0.29), vec3(0.074, 0.098, 0.37), pow(s, 3.0));
   mid = mix(mid,vec3(.33,.051,.19),uRegion.x);
   mid = mix(mid,vec3(.04,.34,.74),uRegion.y);
-  mid = mix(mid,vec3(.029,.014,.103),uRegion.z);
+  mid = mix(mid,vec3(.017,.018,.096),uRegion.z);
   c = mix(c, mid, smoothstep(0.0, 0.2 + 0.14 * pow(s, 4.0), e));
   c = mix(c, vec3(0.006, 0.028, 0.122)+vec3(.016,.09,.25)*uRegion.y, smoothstep(0.2, 0.9, e));
   float cs = max(dot(dir, uSunDir), 0.0);
@@ -96,8 +104,7 @@ vec3 hazeCol(vec3 dir){
   float down = 1.0 - smoothstep(-0.35, 0.0, dir.y);
   float s = sunSide(dir) * (1.0 - 0.55 * down);
   vec3 c = horizonCol(s);
-  vec3 hd = normalize(vec3(dir.x, 0.0, dir.z) + vec3(1e-4, 0.0, 0.0));
-  float cs = max(dot(hd, uSunDir), 0.0);
+  float cs = max(dot(horizontal(dir.xz),uSunDir.xz), 0.);
   c += mix(vec3(1.0, 0.55, 0.26) * pow(cs, 6.0) * 0.075 + vec3(1.0, 0.7, 0.42) * pow(cs, 48.0) * 0.38, vec3(1.0, 0.46, 0.30) * pow(cs, 18.0) * 0.040, uWinter) * (1.0 - down);
   return c * mix(1.0, 0.5, 1.0 - smoothstep(-0.5, 0.0, dir.y));
 }
@@ -113,7 +120,7 @@ float fogFactor(vec3 wp){
 }
 vec3 applyFog(vec3 col, vec3 wp){
   col = mix(col, hazeCol(normalize(wp - cameraPosition)), fogFactor(wp));
-  if (uFrontR < 9.0e5) {
+  if (uFrontK > 0.0 && uFrontR < 9.0e5) {
     // the wave that paints the world outwards from the magnet: nothing is there yet beyond it
     float r = length(wp.xz), wob = vnoise(wp.xz * 0.035) * 26.0 + vnoise(wp.xz * 0.16) * 7.0;
     float d = uFrontR - r - wob;
@@ -282,10 +289,10 @@ async function se(t) {
       float e = dir.y;
       vec3 c = skyGrad(dir);
       float cs = dot(dir, uSunDir);
-      vec2 hz = normalize(dir.xz + vec2(1e-5));
-      float s = dot(hz, normalize(uSunDir.xz)) * 0.5 + 0.5;
+      float s = sunSide(dir);
       if (e > 0.0 && uRegion.y < .999) {
         float starMask = smoothstep(0.04, 0.3, e) * (1.0 - pow(s, 2.0) * mix(0.9, 0.55, uWinter)) * (1.0 + 0.9 * uWinter);
+        starMask = mix(starMask, 1.65*smoothstep(.08,.35,e),uRegion.z);
         vec3 sp = dir * 380.0;
         vec3 ci = floor(sp);
         float h = hash13(ci);
@@ -311,6 +318,21 @@ async function se(t) {
         }
       }
       c += vec3(1.0, 0.7, 0.45) * smoothstep(0.99955, 0.99985, cs) * 5.0 * (1.0 - uWinter);
+      // A softly backlit moon above the harbour with a thin illuminated rim.
+      if (uWinter>.01 && dir.z<-.45 && dir.x<-.1 && e>.06) {
+        vec2 p=(dir.xy/-dir.z-vec2(-.48,.298))*6.86;
+        float d=length(p);
+        if(d<1.62){
+          float z=sqrt(max(0.,1.-d*d));
+          float intensity=smoothstep(-.09,.04,dot(vec3(p,z),vec3(.8,.6,-.42)));
+          vec3 disc=mix(vec3(.026,.08,.13),vec3(1.42,1.14,.86),intensity);
+          disc*=.81+.19*vnoise(p*12.);
+          disc+=vec3(.32,.43,.51)*pow(1.-z,3.);
+          float alpha=1.-smoothstep(.988,1.004,d);
+          c=mix(c,disc,alpha*.85*uWinter);
+          c+=vec3(.08,.14,.18)*(1.-smoothstep(1.,1.62,d))*(1.-alpha)*uWinter;
+        }
+      }
       // The gas giant is part of the sky. Only shade the small patch
       // containing its disc and rings. No second scene or texture passes.
       if (uRegion.z > .001 && dir.z < -.48 && e>.025) {
@@ -320,13 +342,14 @@ async function se(t) {
           float radius=length(p);
           float ring=length(vec2(p.x,p.y*4.6));
           float light=sqrt(max(0.,1.-radius*radius));
-          float band=.5+.24*sin(p.y*19.+.2*sin(p.x*4.))+.08*sin(p.y*63.);
-          vec3 body=mix(vec3(.13,.032,.24),vec3(.92,.42,.47),band);
+          float cloud=p.y+.032*light+.016*vnoise(p*6.+vec2(.027*uTime,0.));
+          float band=.54+.23*sin(cloud*19.)+.08*sin(cloud*63.)+.05*sin(cloud*141.);
+          vec3 body=mix(vec3(.095,.017,.235),vec3(1.02,.38,.38),band);
           body*=.19+max(0.,dot(vec3(p,light),vec3(.78,.56,-.15)));
-          body+=vec3(.34,.18,.55)*pow(1.-light,2.);
+          body+=vec3(.34,.18,.55)*pow(1.-light,2.)+vec3(.91,.52,.25)*pow(1.-light,5.);
           float mask=1.-smoothstep(.984,1.01,radius);
           float rr=smoothstep(1.22,1.28,ring)*(1.-smoothstep(2.1,2.17,ring));
-          rr*=.49+.16*sin(44.*ring)+.16*sin(72.*ring);
+          rr*=(.49+.16*sin(44.*ring)+.16*sin(72.*ring))*smoothstep(.028,.054,abs(ring-1.84));
           rr+=.56*(1.-smoothstep(.008,.027,abs(ring-2.29)));
           vec3 planet=mix(c,body,mask*.95);
           planet+=vec3(.21,.063,.31)*(1.-smoothstep(.95,1.5,radius))*(1.-mask);
@@ -338,7 +361,8 @@ async function se(t) {
         // curtains of light over the far side of the island
         vec2 q = dir.xz / (e + 0.22);
         float fold = q.y + 0.55 * sin(q.x * 1.3 + uTime * 0.05) + 0.22 * sin(q.x * 3.1 - uTime * 0.09);
-        float band = exp(-pow((fold + 2.15) * 1.55, 2.0)) + 0.6 * exp(-pow((fold + 3.35) * 2.0, 2.0));
+        vec2 folds = (fold+vec2(2.15,3.35))*vec2(1.55,2.);
+        float band = exp(-folds.x*folds.x) + .6*exp(-folds.y*folds.y);
         float ray = 0.45 + 0.55 * vnoise(vec2(q.x * 9.0 + sin(uTime * 0.11) * 0.7, uTime * 0.12)) * (0.5 + vnoise(vec2(q.x * 28.0, uTime * 0.2)));
         vec3 ac = mix(vec3(0.10, 0.85, 0.55), vec3(0.10, 0.45, 0.85), smoothstep(0.18, 0.55, e));
         c += ac * band * ray * uAurora * smoothstep(0.02, 0.16, e) * (1.0 - smoothstep(0.45, 0.8, e)) * 0.42;
@@ -370,14 +394,18 @@ async function se(t) {
   ((I.renderOrder = 50), (I.frustumCulled = !1), (I.name = `sky`), y.add(I));
   let ce = { value: [] };
   for (let e = 0; e < j; e++) ce.value.push(new E(1e6, 1e6, 0));
+  const lamps = [...harbourLights, ...arenaLights];
   let le = { value: 0 },
     L = {
       uChop: { value: ae(d ? 128 : 256) },
+      uLamp: { value: new Float32Array(lamps.flatMap(light=>light.slice(0,4))) },
+      uRadiance: { value: new Float32Array(lamps.flatMap(([, , , , tint]) =>
+        Array.isArray(tint) ? tint : new u(tint).multiplyScalar(1.5).toArray())) },
       uShores: ce,
       uShoreN: le,
       uCenter: { value: new C() },
-      uDeep: { value: new u(0.006, 0.03, 0.05) },
-      uShallow: { value: new u(0.025, 0.16, 0.17) },
+      uDeep: { value: new u(0.006, 0.081, 0.182) },
+      uShallow: { value: new u(0.035, 0.48, 0.48) },
       uShoreTex: { value: null },
       uShoreBox: { value: new E(0, 0, 1) },
     },
@@ -396,6 +424,8 @@ async function se(t) {
     }`,
       `
     uniform sampler2D uChop;
+    uniform vec4 uLamp[${lamps.length}];
+    uniform vec3 uRadiance[${lamps.length}];
     uniform vec3 uShores[${j}];
     uniform int uShoreN;
     uniform sampler2D uShoreTex; uniform vec3 uShoreBox;   // half size, offset, span
@@ -411,10 +441,50 @@ async function se(t) {
       if (uShoreBox.x > 0.0 && max(abs(p.x), abs(p.y)) < uShoreBox.x) d = min(d, texture2D(uShoreTex, p / (2.0 * uShoreBox.x) + 0.5).r * uShoreBox.z + uShoreBox.y);
       return d;
     }
+    // Project a column of light from the facade towards the eye. At the
+    // waterline the streaks stretch, while at altitude they contract back
+    // under the landmarks. Reuse the swell and wind chop for distortion.
+    float column(vec2 delta, vec2 view, float width, float reach, float bend){
+      float along=dot(delta,view);
+      float t=along/reach;
+      float crosswise=dot(delta,vec2(view.y,-view.x));
+      float x=abs(crosswise/(width+.081*max(along,0.))+.74*bend);
+      float soft=1.-smoothstep(.05,1.76,x);
+      float core=1.-smoothstep(0.,.43,x);
+      return (.42*soft+.76*core)*smoothstep(-.05,.12,t)*(1.-smoothstep(.51,1.,t));
+    }
+    vec3 harbourGlow(vec2 p, vec3 V, vec2 chop, float ripple, float sd){
+      float horiz=length(V.xz);
+      vec2 view=horizontal(-V.xz);
+      float slope=horiz/max(V.y,.012);
+      float bend=chop.x*6.+chop.y*2.+ripple-.5;
+      float sparkle=smoothstep(.24,.82,ripple+.9*chop.y);
+      vec3 color=vec3(0.);
+      bool home=uWinter>.001;
+      int first=home ? 0 : ${harbourLights.length};
+      int count=home ? ${harbourLights.length} : ${arenaLights.length};
+      for(int i=first; i<first+count; i++){
+        vec4 lamp=uLamp[i];
+        float reach=clamp(lamp.w*slope,2.,home ? 185. : 285.);
+        color += uRadiance[i]*column(lamp.xy-p,view,lamp.z,reach,bend);
+      }
+      color*=.42*(.043+.78*sparkle*sparkle);
+      if(home){
+        // The two quay walls carry alternating cyan and pink lanterns.
+        float offset=abs(p.x)-(32.+.2*(p.y-104.));
+        float phase=(p.y-110.)/16.;
+        float band=.5+.5*cos(3.14159*phase+bend*.6);
+        vec3 neon=mix(vec3(1.,.025,.25),vec3(.026,.69,1.),band);
+        float surf=(1.-smoothstep(0.,13.,abs(offset)))*(1.-smoothstep(4.,22.,sd));
+        color+=neon*surf*(.14+.37*sparkle);
+        color*=smoothstep(87.,105.,p.y)*(1.-smoothstep(245.,305.,p.y))*uWinter;
+      } else color*=uRegion.z*.58;
+      return color*smoothstep(.03,.24,horiz);
+    }
     void main(){
       vec3 toCam = cameraPosition - vW;
       float dist = length(toCam);
-      vec3 V = toCam / dist;
+      vec3 V = toCam / max(.0001,dist);
       // seen from high above (the overview and the map) the crossing swells read as a lattice: soften them
       float hiK = smoothstep(70.0, 300.0, cameraPosition.y - SEA_Y);
       vec2 sl = seaSlope(vW.xz, uTime) * vFade * 0.65 * (1.0 - 0.8 * hiK);
@@ -426,23 +496,53 @@ async function se(t) {
       vec2 c3 = texture2D(uChop, q / 97.0 + uTime * vec2(0.004, -0.009)).xy * 2.0 - 1.0;
       vec2 chop = ((c1 * 0.45 + c2 * 0.35) * (0.18 + 0.32 * near) + c3 * 0.16) * (1.0 - 0.35 * hiK);
       vec3 n = normalize(vec3(-sl.x + chop.x, 1.0, -sl.y + chop.y));
-      float ndv = max(dot(n, V), 0.0);
+      float ndv = clamp(dot(n,V),0.,1.);
       float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
       vec3 R = reflect(-V, n);
       R.y = abs(R.y) + 0.002;
-      vec3 refl = min(skyGrad(normalize(R)), vec3(1.1));   // the sun's halo would bloom the whole path white
-      // the body of the water: deep blue-green, lighter where crests face the low sun
-      float crest = max(vW.y - SEA_Y, 0.0) * (1.0 - 0.8 * hiK);
-      float toSun = max(dot(normalize(vec3(V.x, 0.0, V.z)), -normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0);
-      vec3 body = uDeep + vec3(0.02, 0.09, 0.08) * crest * (0.4 + toSun) + vec3(0.01, 0.025, 0.04) * max(n.y - 0.96, 0.0) * 10.0;
+      R=normalize(R);
+      vec3 refl = min(skyGrad(R), vec3(1.1));
+      // Keep light in the water even from directly overhead, where almost
+      // none of the sky is reflected. Anchor the tidal bands to world space.
+      vec2 flow = vec2(.014,-.009)*uTime;
+      float tide = vnoise(q*.014+flow);
+      float thread = vnoise(vec2(q.x*.051,q.y*.113)-flow+1.18*tide);
+      float sheen = smoothstep(.3,.83,tide*.58+thread*.42);
+      float crest = max(vW.y-SEA_Y,0.)*(1.-.86*hiK);
+      float toSun = 1.-sunSide(V);
+      float scatter = clamp(.35+.95*chop.x+.6*chop.y+.72*crest,0.,1.);
+      vec3 deep = mix(uDeep,vec3(.011,.036,.115),uWinter);
+      deep = mix(deep,vec3(.008,.135,.195),uRegion.x);
+      deep = mix(deep,vec3(.009,.235,.373),uRegion.y);
+      deep = mix(deep,vec3(.014,.062,.202),uRegion.z);
+      vec3 body = deep*(.81+.45*sheen)
+        + vec3(.005,.089,.123)*scatter*(.35+.65*toSun)
+        + vec3(.003,.087,.093)*sheen*near;
+      float sparkle = smoothstep(.11,.30,chop.x+chop.y*.61+.14*thread);
+      body += vec3(.054,.24,.27)*sparkle*near*(.35+sheen);
       // shallows round the islands, and foam where the swell meets the shore
       float sd = shoreDist(vW.xz);
-      float shallow = pow(1.0 - smoothstep(0.0, 15.0, sd), 1.6);
-      body = mix(body, uShallow * (0.5 + 0.5 * max(dot(n, normalize(uLightDir)), 0.0)), shallow * 0.6);
-      vec3 col = mix(body, refl * 0.8, fres * (1.0 - 0.45 * shallow));
+      float shallow = 1.-smoothstep(0., 21.+13.*tide, sd);
+      vec3 shelf = uShallow + vec3(.012,.141,.11)*uRegion.y;
+      shelf = mix(shelf,vec3(.022,.206,.335),uWinter);
+      body = mix(body,shelf*(.53+.48*scatter+.16*sheen),shallow*.75);
+      vec3 col = mix(body,refl*.81,fres*(1.-.53*shallow));
       // the sun's glitter path on the water
-      float rs = max(dot(normalize(R), uSunDir), 0.0);
-      col += vec3(1.0, 0.6, 0.32) * (pow(rs, 1500.0) * 9.0 + pow(rs, 160.0) * 0.16) * (1.0 - 0.75 * uWinter);
+      float rs = clamp(dot(R,uSunDir),0.,1.);
+      col += vec3(1.,.57,.31)*(pow(rs,1500.)*5.4+pow(rs,160.)*.15)*(1.-.91*uWinter-.43*uRegion.z);
+      // Mirror the same two celestial directions as the sky. The surface
+      // normal breaks the discs into streaks even at a low sailing angle.
+      if (uWinter+uRegion.z>.001){
+        vec3 orb = normalize(mix(vec3(-.48,.298,-1.),vec3(-.56,.32,-1.),uRegion.z));
+        float shine = clamp(dot(R,orb),0.,1.);
+        vec3 light = vec3(.21,.46,.66)*uWinter + vec3(.51,.229,.49)*uRegion.z;
+        col += light * (pow(shine,66.)*.31+pow(shine,412.)*(.3+sparkle));
+      }
+      bool quay=uWinter>.001 && vW.z>87. && vW.z<305. && abs(vW.x)<125.;
+      if ((quay || uRegion.z>.001) && dist<550.) {
+        float ripple=.47+1.7*(c1.y*.42+c2.y*.25+c3.x*.23)+.4*(thread-.5);
+        col+=harbourGlow(vW.xz,V,chop,ripple,sd)*(1.-smoothstep(350.,550.,dist));
+      }
       if (sd < 9.0) {
       float fn = vnoise(vW.xz * 0.55 + uTime * 0.4) * 0.6 + vnoise(vW.xz * 1.7 - uTime * 0.3) * 0.4;
       float surge = 0.5 + 0.5 * sin(uTime * 1.25 - sd * 0.9);
@@ -971,6 +1071,40 @@ async function se(t) {
       },
       fog: { color: 2770016, density: 22e-5 },
       farCoast: Y,
+      // At several kilometres, Three's uniform fog made the islands look
+      // pasted over the sky. Give them the water's directional horizon and
+      // leave the shared kit materials used in nearby buildings untouched.
+      shadeIslets(group) {
+        const materials = new Map();
+        function coastal(src) {
+          if (materials.has(src)) return materials.get(src);
+          const mat = src.clone();
+          materials.set(src, mat);
+          mat.fog = false;
+          mat.customProgramCacheKey = () => "horizon-v1";
+          mat.onBeforeCompile = shader => {
+            Object.assign(shader.uniforms, N);
+            const ray = "varying vec3 vHorizonRay;\n";
+            shader.vertexShader = ray + shader.vertexShader.replace(
+              "#include <project_vertex>",
+              `#include <project_vertex>
+              vHorizonRay = mvPosition.xyz * mat3(viewMatrix);`,
+            );
+            shader.fragmentShader = ray + re + shader.fragmentShader.replace(
+              "#include <opaque_fragment>",
+              `#include <opaque_fragment>
+              float haze = smoothstep(280., 3500., length(vHorizonRay));
+              gl_FragColor.rgb = mix(gl_FragColor.rgb,
+                hazeCol(normalize(vHorizonRay)), haze * .94);`,
+            );
+          };
+          return mat;
+        }
+        group.traverse(obj => {
+          if (!obj.isMesh || !obj.material) return;
+          obj.material = Array.isArray(obj.material) ? obj.material.map(coastal) : coastal(obj.material);
+        });
+      },
       sky: N,
       sunDir: ne,
       setShoreField(e) {

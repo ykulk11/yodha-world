@@ -232,7 +232,7 @@ export function paintSky(T) {
   }
   function frame(now) {
     if (!enabled) return;
-    if (!reduced.matches) handle = requestAnimationFrame(frame);
+    if (!reduced.matches && !coast.classList.contains("paused")) handle = requestAnimationFrame(frame);
     if (document.hidden || (!reduced.matches && now - last < 30)) return;
     const dt = Math.min(0.08, (now - last) / 1000);
     last = now;
@@ -259,7 +259,7 @@ export function paintSky(T) {
   }
   button.hidden = false;
   function sync() {
-    enabled = !coast.inert && !coast.hidden;
+    enabled = !coast.inert && !coast.hidden && coast.dataset.view === "painting";
     cancelAnimationFrame(handle);
     if (enabled) {
       resize();
@@ -268,7 +268,7 @@ export function paintSky(T) {
   }
   new MutationObserver(sync).observe(coast, {
     attributes: true,
-    attributeFilter: ["inert", "hidden", "data-place"],
+    attributeFilter: ["inert", "hidden", "data-place", "data-view", "class"],
   });
   addEventListener("resize", sync);
   reduced.addEventListener("change", sync);
@@ -351,26 +351,28 @@ export function skyRide(T, scene, reduced, harbour) {
       pod(false, now);
       model.visible = !!site && !plan?.area.swim && !reduced;
       if (!model.visible) return;
-      const angle = now * 0.073 - 0.65;
-      const height = site.id === "heavens" ? 152 : 36;
+      const home = site.id === "home";
+      const radius = home ? 211 : 124;
+      const angle = home ? now * 0.053 - 1.16 : now * 0.073 - 0.65;
+      const height = site.id === "heavens" ? (plan?.base ?? 0)+20 : home ? 68 : 36;
       paint(site.id);
       model.position.set(
-        site.x + sin(angle) * 124,
+        site.x + sin(angle) * radius,
         height + sin(angle * 3) * 9,
-        site.z - cos(angle) * 124,
+        site.z - cos(angle) * radius,
       );
       model.rotation.set(-0.2 * cos(angle * 3), PI * 0.5 - angle, -0.23, "YXZ");
-      model.scale.setScalar(site.id === "heavens" ? 3.8 : 3);
+      model.scale.setScalar(site.id === "heavens" ? 3.8 : home ? 5 : 3);
       clock.value = now;
     },
     begin(id, pos) {
       phase = altitude = climb = throttle = lift = 0;
       speed = 1;
       base = pos.clone();
-      radius = id === "home" ? 182 : id === "heavens" ? 114 : 81;
-      height = id === "home" ? 84 : id === "heavens" ? 99 : 43;
+      radius = id === "home" ? 182 : id === "heavens" ? 171 : 81;
+      height = id === "home" ? 84 : id === "heavens" ? 314 : 43;
       this.pitch = id === "heavens" ? 0.51 : 0.59;
-      base.z -= id === "home" ? 133 : 32;
+      base.z -= id === "home" ? 133 : id === "heavens" ? 57 : 32;
       model.visible = true;
       model.scale.setScalar(1.68);
       paint(id);

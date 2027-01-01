@@ -17,6 +17,9 @@ def files():
         yield ROOT / name
     for folder in ("assets", "data"):
         for path in sorted((ROOT / folder).rglob("*")):
+            # The old, unlinked stylesheet is kept locally for design reference.
+            if path == ROOT / "assets/voyage.css":
+                continue
             if path.is_file() and not any(p.startswith(".") for p in path.relative_to(ROOT).parts):
                 yield path
 

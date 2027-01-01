@@ -1,9 +1,11 @@
+import { bayRadius, breakwater } from "./arena-scale.js";
 import { buildPlans } from "./exploration.js";
 import { yieldToPage } from "./performance.js";
 import { islandKit } from "./island-kit.js";
 import * as restaurant from "./baratie.js";
 import * as diveShop from "./grand-blue.js";
 import * as arena from "./heavens.js";
+import { bay, buildBay, distantHarbour } from "./astral-bay.js";
 
 const { sin, cos, PI } = Math;
 const sites = [
@@ -35,11 +37,10 @@ const sites = [
     id: "heavens",
     title: "Heavens Arena",
     series: "Hunter × Hunter",
-    x: -1210,
-    z: 510,
-    spawn: 35,
+    ...bay,
+    spawn: 57,
     edge: 0,
-    pier: 52,
+    pier: 97,
     build: arena,
     accent: 0xf4c472,
   },
@@ -104,7 +105,7 @@ function jetty(k, site, radius) {
 function shore(k, site) {
   const city = site.id === "heavens",
     sea = site.id === "baratie";
-  const radius = city ? 34 : sea ? 12 : 29;
+  const radius = city ? bayRadius : sea ? 12 : 29;
   const { x, z, edge } = site;
   k.cyl(0, -1.59, edge, radius, radius + 4, 3, city ? 0x776b65 : 0xf9cd87, 48);
   k.cyl(
@@ -136,33 +137,14 @@ function shore(k, site) {
     // Staggered city buildings on the far side of the bay.
     for (let i = 0; i < 23; ++i) {
       const a = (i - 11) * 0.129;
-      const d = 65 + 9 * cos(3.4 * i),
+      const d = breakwater + 9 * cos(3.4 * i),
         x = d * sin(a),
-        z = -d * cos(a),
-        h = 13 + 23 * (1 + sin(9.6 * i));
+        z = -d * cos(a);
       // Keep the skyline seated on a breakwater, with buildings above
       // the tide and an illuminated edge facing the arena.
       k.cyl(x, -0.82, z, 9.6, 10.7, 3.4, 0x34465e, 10, i);
       k.cyl(x, 0.94, z, 9.6, 9.8, 0.34, 0xa5a9a9, 10, i);
       k.cyl(x, 0.49, z, 9.77, 9.77, 0.105, 0xffb55a, 10, i);
-      k.box(x, h / 2 - 2, z, 9, h, 9, i % 2 ? 0x4e6382 : 0x828ba5);
-      for (const side of [-1, 1]) {
-        k.box(x + side * 4.3, h / 2 - 1, z + 4.58, 0.26, h - 1, 0.23, 0xc2b2a6);
-        k.box(x + side * 4.51, h / 2 - 1, z, 0.1, h - 1, 6.5, 0x324569);
-        k.box(x + side * 4.6, h / 2 - 1, z, 0.12, h - 1, 0.13, 0xe9ac62);
-      }
-      k.box(x, h - 2, z, 10, 0.85, 10, 0xb2becf);
-      k.box(x, h - 1, z, 5, 3, 5, 0x435872);
-      for (let y = 2; y < h - 3; y += 2.4)
-        k.box(
-          x,
-          y,
-          z + 4.5,
-          7.6,
-          0.74,
-          0.1,
-          (i + Math.floor(y)) % 4 ? 0x28436a : 0xffba6b,
-        );
     }
   } else {
     // Low dune grasses and sea lavender, well outside the path from the jetty.
@@ -174,6 +156,7 @@ function shore(k, site) {
       if (
         Math.abs(x) < 4 ||
         (sea && x > 7 && Math.abs(z - 40) < 3.3) ||
+        (!sea && Math.abs(x)>17 && Math.abs(z)<10.5) ||
         (!sea && x > 17 && Math.abs(z - 13) < 3.4)
       )
         continue;
@@ -199,11 +182,11 @@ function shore(k, site) {
           [-6, -4, 5],
         ]
       : [
-          [-19, 11, 9],
-          [19, 9, 10],
-          [23, 6, 6],
+          [-21, 15, 9],
+          [21, 17, 10],
+          [24, -13, 6],
           [15, 17, 7],
-          [-22, -8, 8],
+          [-19, -16, 8],
           [-12, -19, 6],
           [18, -14, 9],
           [-17, 18, 6],
@@ -220,7 +203,8 @@ function shore(k, site) {
     if (
       !city &&
       !sea &&
-      (Math.abs(px) < 3.5 || (px > 17 && Math.abs(pz - 13) < 3.4))
+      (Math.abs(px) < 3.5 || (px > 17 && Math.abs(pz - 13) < 3.4)
+       || (Math.abs(px) > 19 && Math.abs(pz) < 10.5))
     )
       continue;
     if (city && px < -15 && Math.abs(pz - 22) < 5) continue;
@@ -327,7 +311,7 @@ export async function createArchipelago(T, scene, makeArea) {
     const city = id === "heavens";
     for (let i = 0; i <= (city ? 22 : 13); i++) {
       const a = city ? (i - 11) * 0.129 : (i - 6.5) * 0.18;
-      const d = city ? 65 + 9 * cos(3.4 * i) : id === "baratie" ? 55 : 49;
+      const d = city ? breakwater + 9 * cos(3.4 * i) : id === "baratie" ? 55 : 49;
       if (!city && Math.abs(d * sin(a)) < 12) continue;
       seaColliders.push({
         type: "circle",
@@ -348,12 +332,21 @@ export async function createArchipelago(T, scene, makeArea) {
         return 0.012;
       },
     });
-    area.ceiling = (u, v) =>
-      Math.abs(u - x) < (city ? 18 : 14) && Math.abs(v - z) < (city ? 18 : 12)
+    area.ceiling = (u, v) => {
+      if (id === "baratie" && u-x < -11 && u-x > -31 && Math.abs(v-z+1) < 8.8) return 5.35;
+      if (id === "blue" && Math.abs(u-x) > 12 && Math.abs(v-z) < 10.2) return 5.3;
+      if (city && Math.hypot(u-x,v-z)<41.5) return Math.hypot(u-x,v-z)<18 ? 6:9.4;
+      return Math.abs(u - x) < (city ? 18 : 14) && Math.abs(v - z) < (city ? 18 : 12)
         ? city
           ? 6
           : 3.38
         : Infinity;
+    };
+    if (city) {
+      plans.roof.area.framing = () => 0.11;
+      area.framing = (p,yaw) => p.z - z > 43 && Math.abs(p.x-x)<19 && cos(yaw)>.6 ? 1.2 : 0;
+      buildBay(T, site, group, seaColliders, shores);
+    }
     plans.ground.area = area;
     spots[id] = {
       plans,
@@ -385,27 +378,34 @@ export async function createArchipelago(T, scene, makeArea) {
   fromDoor("baratie", "bridge");
   fromDoor("baratie", "lantern");
   viewpoint("baratie", "market", 33.5, 38.3, PI);
+  viewpoint("baratie", "salon", -21.5, 6.35, PI);
   fromDoor("blue", "reef");
+  fromDoor("blue", "lookout");
   fromDoor("blue", "reef", "garden", 1);
   viewpoint("blue", "club", 0, 6.9, PI);
+  viewpoint("blue", "aquarium", -24, 7.32, PI);
   fromDoor("heavens", "dojo");
   fromDoor("heavens", "roof");
+  viewpoint("heavens", "lift", 41.3, 0, PI/2);
+  viewpoint("heavens", "scope", 0, -17.6, PI, "roof");
   viewpoint("heavens", "market", -17, 23.8, -PI / 2);
 
   // The existing renderer caches a single sun shadow map. Reframe it only
   // when changing islands, avoiding three extra shadow passes per frame.
   let current = null;
+  const updateHarbour = distantHarbour(T, scene);
   const direction = new T.Vector3(-120, 90, -200)
     .normalize()
     .multiplyScalar(400);
   function update(camera, sun, renderer) {
+    updateHarbour();
     let nearby = null;
     for (const spot of Object.values(spots)) {
       const d = Math.hypot(
         camera.position.x - spot.x,
         camera.position.z - spot.z,
       );
-      spot.group.visible = d < 1650;
+      spot.group.visible = d < (spot.id === "heavens" ? 2490 : 1650);
       spot.plans.ground.root.visible = d < 340;
       if (d < 212) nearby = spot;
     }
